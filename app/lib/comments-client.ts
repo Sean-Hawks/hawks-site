@@ -6,6 +6,7 @@ export type CommentMessage = {
   replyTo: number | null;
   createdAt: string;
   deleted: number;
+  withdrawn?: number;
   githubId?: number | null;
   githubLogin?: string | null;
   authorWebsite?: string | null;

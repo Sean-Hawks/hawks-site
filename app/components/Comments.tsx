@@ -35,6 +35,11 @@ function PageComments({ page }: { page: string }) {
   const [loadError, setLoadError] = useState("");
   const [sendError, setSendError] = useState("");
   const [sent, setSent] = useState<{ id: number; notice: string } | null>(null);
+  const [withdrawingId, setWithdrawingId] = useState<number | null>(null);
+  const [withdrawError, setWithdrawError] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
   const draft = useCommentDraft(page);
   const {
     name,
@@ -57,15 +62,24 @@ function PageComments({ page }: { page: string }) {
   const mounted = useRef(true);
   const loadInFlight = useRef(false);
   const sendInFlight = useRef(false);
+  const withdrawInFlight = useRef(false);
+  const isWithdrawing = withdrawingId !== null;
   const endpoint = `${api}/v1/comments/messages?page=${encodeURIComponent(page)}`;
   const emailValue = email ?? identity.notificationEmail;
   const websiteResult = normalizeAuthorWebsite(authorWebsite);
   const load = useCallback(
     async (before?: number) => {
-      if (!api || loadInFlight.current || sendInFlight.current) return;
+      if (
+        !api ||
+        loadInFlight.current ||
+        sendInFlight.current ||
+        withdrawInFlight.current
+      )
+        return;
       loadInFlight.current = true;
       setLoading(true);
       setLoadError("");
+      setWithdrawError(null);
       try {
         const data = await commentsRequest<CommentHistory>(
           `${api}/v1/comments/messages?page=${encodeURIComponent(page)}${before ? `&before=${before}` : ""}`,
@@ -123,6 +137,7 @@ function PageComments({ page }: { page: string }) {
       !api ||
       loadInFlight.current ||
       sendInFlight.current ||
+      withdrawInFlight.current ||
       identity.restoring ||
       identity.sessionUncertain ||
       !draft.ready ||
@@ -203,6 +218,69 @@ function PageComments({ page }: { page: string }) {
       }
     }
   }
+  async function withdraw(message: CommentMessage) {
+    if (
+      !api ||
+      loadInFlight.current ||
+      sendInFlight.current ||
+      withdrawInFlight.current ||
+      identity.signingOut ||
+      identity.removingEmail ||
+      !identity.token ||
+      !identity.user ||
+      message.deleted ||
+      message.githubId !== identity.user.githubId
+    )
+      return;
+    if (!window.confirm("確定收回這則留言？其他人的回覆會保留。")) return;
+
+    withdrawInFlight.current = true;
+    setWithdrawingId(message.id);
+    setWithdrawError(null);
+    try {
+      const data = await commentsRequest<{ message: CommentMessage }>(
+        `${api}/v1/comments/messages?action=withdraw`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${identity.token}`,
+          },
+          body: JSON.stringify({ id: message.id }),
+        },
+      );
+      if (!mounted.current) return;
+      setMessages((current) => mergeComments(current, [data.message]));
+      setReplyTo((current) => (current?.id === message.id ? null : current));
+      setSent((current) => (current?.id === message.id ? null : current));
+      window.requestAnimationFrame(() => {
+        if (mounted.current)
+          document
+            .getElementById(`comment-${message.id}`)
+            ?.focus({ preventScroll: true });
+      });
+    } catch (error) {
+      if (!mounted.current) return;
+      const expired =
+        error instanceof CommentsRequestError && error.status === 401;
+      if (expired) {
+        identity.invalidate();
+        setSubscribe(false);
+        setEmail(null);
+      }
+      setWithdrawError({
+        id: message.id,
+        message: expired
+          ? "登入已到期，請重新登入後再收回留言。"
+          : error instanceof CommentsRequestError
+            ? error.message
+            : "無法確認收回結果，請重試或重新整理留言。",
+      });
+    } finally {
+      withdrawInFlight.current = false;
+      if (mounted.current) setWithdrawingId(null);
+    }
+  }
   function reply(message: CommentMessage) {
     setReplyTo({ id: message.id, name: message.name, body: message.body });
     setSent(null);
@@ -240,7 +318,14 @@ function PageComments({ page }: { page: string }) {
                   : validation ||
                     websiteResult.error ||
                     (siteKey && !token ? "請完成安全驗證。" : "");
-  const submitDisabled = sending || Boolean(submitGuidance);
+  const submitDisabled = sending || isWithdrawing || Boolean(submitGuidance);
+  const withdrawal = {
+    ownerId: identity.user?.githubId ?? null,
+    pendingId: withdrawingId,
+    error: withdrawError,
+    disabled: loading || identity.signingOut || identity.removingEmail,
+    request: withdraw,
+  };
 
   async function logout() {
     if (await identity.logout()) {
@@ -281,7 +366,10 @@ function PageComments({ page }: { page: string }) {
               <button
                 type="button"
                 disabled={
-                  sending || identity.signingOut || identity.removingEmail
+                  sending ||
+                  isWithdrawing ||
+                  identity.signingOut ||
+                  identity.removingEmail
                 }
                 onClick={() => void logout()}
                 className="border border-[rgb(var(--accent)/0.7)] px-4 py-2 disabled:opacity-50"
@@ -327,7 +415,7 @@ function PageComments({ page }: { page: string }) {
           <button
             type="button"
             onClick={() => void load()}
-            disabled={loading || sending}
+            disabled={loading || sending || isWithdrawing}
             className="inline-flex items-center gap-1.5 text-xs text-[rgb(var(--muted))] disabled:opacity-50"
           >
             <RefreshCw size={14} aria-hidden="true" />
@@ -546,7 +634,10 @@ function PageComments({ page }: { page: string }) {
                   <button
                     type="button"
                     disabled={
-                      sending || identity.signingOut || identity.removingEmail
+                      sending ||
+                      isWithdrawing ||
+                      identity.signingOut ||
+                      identity.removingEmail
                     }
                     onClick={async () => {
                       if (await identity.unlinkEmail()) {
@@ -683,7 +774,7 @@ function PageComments({ page }: { page: string }) {
                 <p>{loadError}</p>
                 <button
                   type="button"
-                  disabled={loading || sending}
+                  disabled={loading || sending || isWithdrawing}
                   className="mt-2 underline underline-offset-4"
                   onClick={() => void load()}
                 >
@@ -699,7 +790,7 @@ function PageComments({ page }: { page: string }) {
             {hasMore && (
               <button
                 type="button"
-                disabled={loading || sending}
+                disabled={loading || sending || isWithdrawing}
                 onClick={() => void load(messages[0]?.id)}
                 className="mb-3 text-sm text-[rgb(var(--accent))] disabled:opacity-50"
               >
@@ -715,7 +806,8 @@ function PageComments({ page }: { page: string }) {
                   byId={byId}
                   onReply={reply}
                   sent={sent}
-                  busy={sending || !draft.ready}
+                  busy={sending || isWithdrawing || !draft.ready}
+                  withdrawal={withdrawal}
                 />
               ))}
             </ol>

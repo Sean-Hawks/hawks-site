@@ -155,11 +155,12 @@ export function createCommentsServer(
     ["github_login", "TEXT"],
     ["notification_email", "TEXT"],
     ["author_website", "TEXT"],
+    ["withdrawn_by", "INTEGER"],
   ])
     if (!columns.has(name))
       db.exec(`ALTER TABLE messages ADD COLUMN ${name} ${type}`);
   const fields =
-    "id, page, name, body, reply_to AS replyTo, created_at AS createdAt, deleted, github_id AS githubId, github_login AS githubLogin, author_website AS authorWebsite";
+    "id, page, name, body, reply_to AS replyTo, created_at AS createdAt, deleted, github_id AS githubId, github_login AS githubLogin, author_website AS authorWebsite, withdrawn_by IS NOT NULL AS withdrawn";
   const history = db.prepare(
     `SELECT ${fields} FROM messages WHERE page = ? AND id < ? ORDER BY id DESC LIMIT 101`,
   );
@@ -169,6 +170,17 @@ export function createCommentsServer(
   );
   const insert = db.prepare(
     "INSERT INTO messages (request_id, page, name, body, reply_to, created_at, github_id, github_login, notification_email, author_website) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  );
+  const redact = db.prepare(`
+    UPDATE messages
+    SET deleted = 1, body = '', name = $name, github_id = NULL, github_login = NULL,
+        notification_email = NULL, author_website = NULL, withdrawn_by = $author
+    WHERE id = $id AND deleted = 0 AND ($author IS NULL OR github_id = $author)
+    RETURNING ${fields}
+  `);
+  // Keep ownership private so the author can retry a completed withdrawal.
+  const findWithdrawn = db.prepare(
+    `SELECT ${fields} FROM messages WHERE id = ? AND withdrawn_by = ?`,
   );
   const identity = createIdentity({ db, config, fetchImpl, now });
   const notifications = createNotifications({
@@ -275,12 +287,8 @@ export function createCommentsServer(
         const id = Number(deletion[1]);
         if (!Number.isSafeInteger(id))
           throw new HttpError(400, "留言 ID 無效。");
-        const existing = find.get(id);
-        if (!existing || existing.deleted)
+        if (!redact.get({ $name: "已刪除", $author: null, $id: id }))
           throw new HttpError(404, "留言不存在。");
-        db.prepare(
-          "UPDATE messages SET deleted = 1, body = '', name = '已刪除', github_id=NULL, github_login=NULL, notification_email=NULL, author_website=NULL WHERE id = ?",
-        ).run(id);
         return json(res, 200, { ok: true });
       }
       const ip =
@@ -324,6 +332,25 @@ export function createCommentsServer(
       )
         return;
       if (await notifications.handle(req, res, url)) return;
+      if (
+        url.pathname === "/v1/comments/messages" &&
+        req.method === "POST" &&
+        url.searchParams.get("action") === "withdraw"
+      ) {
+        requireOrigin();
+        const { id } = await readBody(req);
+        const author = identity.user(req.headers.authorization);
+        if (!author) throw new HttpError(401, "請先登入 GitHub。");
+        if (!Number.isSafeInteger(id) || id < 1)
+          throw new HttpError(400, "留言 ID 無效。");
+        const message = redact.get({
+          $name: "已收回",
+          $author: author.githubId,
+          $id: id,
+        }) ?? findWithdrawn.get(id, author.githubId);
+        if (!message) throw new HttpError(404, "找不到可收回的留言。");
+        return json(res, 200, { message });
+      }
       if (url.pathname === "/v1/comments/messages" && req.method === "GET") {
         const before = url.searchParams.get("before");
         if (

@@ -90,7 +90,7 @@ async function input(id, value) {
     node.dispatchEvent(new window.Event("input", { bubbles: true }));
   });
 }
-async function fixture(t, { session, me, send } = {}) {
+async function fixture(t, { session, me, send, withdraw, messages = [rootMessage] } = {}) {
   sessionStorage.clear();
   localStorage.clear();
   document.getElementById("root").replaceChildren();
@@ -98,7 +98,8 @@ async function fixture(t, { session, me, send } = {}) {
   const posts = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
-    const path = new URL(url).pathname;
+    const endpoint = new URL(url);
+    const path = endpoint.pathname;
     if (path.endsWith("/config"))
       return Response.json({ githubEnabled: true, emailEnabled: true });
     if (path.endsWith("/auth/me"))
@@ -106,6 +107,8 @@ async function fixture(t, { session, me, send } = {}) {
         ? me()
         : Response.json({ user, notificationEmail: "reader@example.com" });
     if (path.endsWith("/auth/logout")) return Response.json({ ok: true });
+    if (path.endsWith("/messages") && endpoint.searchParams.get("action") === "withdraw")
+      return withdraw(init);
     if (path.endsWith("/messages") && init.method === "POST") {
       const payload = JSON.parse(init.body);
       posts.push({ payload, authorization: init.headers.Authorization });
@@ -113,7 +116,7 @@ async function fixture(t, { session, me, send } = {}) {
       return Response.json({ message: { ...rootMessage, ...payload, id: 2 } });
     }
     if (path.endsWith("/messages"))
-      return Response.json({ messages: [rootMessage], hasMore: false });
+      return Response.json({ messages, hasMore: false });
     assert.fail(`Unexpected request: ${path}`);
   };
   let root;
@@ -190,6 +193,68 @@ test("logout clears notification opt-in and email while preserving the comment",
   await click(button("送出留言"));
   assert.equal(f.posts[0].payload.email, "");
   assert.equal(f.posts[0].authorization, undefined);
+});
+
+test("a signed-in reader can confirm, retry, and withdraw their own message while keeping replies", async (t) => {
+  const ownMessage = { ...rootMessage, githubId: user.githubId, githubLogin: user.githubLogin };
+  const otherReply = {
+    ...rootMessage,
+    id: 2,
+    replyTo: ownMessage.id,
+    body: "其他讀者的回覆",
+    githubId: 5678,
+  };
+  const ownReply = { ...ownMessage, id: 3, replyTo: otherReply.id, body: "自己的回覆" };
+  let attempts = 0;
+  await fixture(t, {
+    session: "saved-session",
+    messages: [ownMessage, otherReply, ownReply],
+    withdraw(init) {
+      assert.equal(init.method, "POST");
+      assert.equal(init.headers.Authorization, "Bearer saved-session");
+      assert.deepEqual(JSON.parse(init.body), { id: ownMessage.id });
+      if (++attempts === 1) throw new TypeError("offline");
+      return Response.json({
+        message: {
+          ...ownMessage,
+          name: "已收回",
+          body: "",
+          deleted: 1,
+          withdrawn: 1,
+          githubId: null,
+          githubLogin: null,
+        },
+      });
+    },
+  });
+  const action = (id, label) =>
+    [...document.querySelectorAll(`#comment-${id} > article button`)]
+      .find((node) => node.textContent === label);
+  const withdrawOwn = () => action(ownMessage.id, "收回留言");
+  const originalConfirm = window.confirm;
+  t.after(() => { window.confirm = originalConfirm; });
+  assert.equal(action(otherReply.id, "收回留言"), undefined);
+  assert.ok(action(ownReply.id, "收回留言"));
+  window.confirm = () => false;
+  await click(withdrawOwn());
+  assert.equal(attempts, 0);
+
+  await click(action(ownMessage.id, "回覆"));
+  await input("comment-body", "保留草稿");
+  window.confirm = () => true;
+  await click(withdrawOwn());
+  assert.match(document.querySelector('[role="alert"]').textContent, /留言收回未完成/);
+  assert.ok(withdrawOwn());
+  await click(withdrawOwn());
+  assert.match(document.getElementById("comment-1").textContent, /留言已收回/);
+  assert.doesNotMatch(document.getElementById("comment-1").textContent, /原留言/);
+  assert.match(document.getElementById("comment-2").textContent, /其他讀者的回覆/);
+  assert.equal(action(ownMessage.id, "回覆"), undefined);
+  assert.equal(withdrawOwn(), undefined);
+  assert.equal(document.getElementById("comment-body").value, "保留草稿");
+  assert.ok(button("送出留言"));
+  await click(button("登出，改用匿名"));
+  assert.equal(button("收回留言"), undefined);
 });
 
 test("a timed-out reply survives remount and retries with the same request ID", async (t) => {

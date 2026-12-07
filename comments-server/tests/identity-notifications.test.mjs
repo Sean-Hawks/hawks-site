@@ -219,6 +219,55 @@ test("GitHub uses PKCE, one-use state and browser proof; identity and logout sta
   );
 });
 
+test("only the authenticated author can withdraw a message and retry safely", async (t) => {
+  const f = await fixture(t);
+  const owner = await signedIn(f);
+  const payload = {
+    requestId: randomUUID(),
+    name: "顯示名稱",
+    body: "可收回的內文",
+    authorWebsite: "https://example.com/",
+  };
+  const original = (await (await f.message(payload, owner.token)).json()).message;
+  const reply = (await (await f.message({ replyTo: original.id })).json()).message;
+  const withdraw = (id, token) =>
+    f.post("/v1/comments/messages?action=withdraw", { id }, token);
+
+  assert.equal((await withdraw(original.id)).status, 401);
+  assert.equal((await withdraw(reply.id, owner.token)).status, 404);
+  assert.equal((await withdraw("1", owner.token)).status, 400);
+  f.setProfile({ id: 4321, login: "another-reader", name: "顯示名稱" });
+  const other = await signedIn(f);
+  assert.equal((await withdraw(original.id, other.token)).status, 404);
+  await f.post("/v1/comments/auth/logout", {}, owner.token);
+  assert.equal((await withdraw(original.id, owner.token)).status, 401);
+
+  f.setProfile({ id: 1234, login: "renamed-reader", name: "新名稱" });
+  const renamed = await signedIn(f);
+  const attempts = await Promise.all([
+    withdraw(original.id, renamed.token),
+    withdraw(original.id, renamed.token),
+  ]);
+  assert.deepEqual(attempts.map((response) => response.status), [200, 200]);
+  const { message } = await attempts[0].json();
+  assert.deepEqual(await attempts[1].json(), { message });
+  assert.deepEqual(message, {
+    ...original,
+    name: "已收回",
+    body: "",
+    deleted: 1,
+    withdrawn: 1,
+    githubId: null,
+    githubLogin: null,
+    authorWebsite: null,
+  });
+  assert.equal((await withdraw(original.id, other.token)).status, 404);
+  assert.equal((await f.message(payload, renamed.token)).status, 409);
+  assert.equal((await f.message({ replyTo: original.id })).status, 400);
+  const history = await fetch(`${f.base}/v1/comments/messages?page=/blog/test/`);
+  assert.deepEqual((await history.json()).messages, [message, reply]);
+});
+
 test("expired sessions can log out without allowing further authenticated comments", async (t) => {
   const f = await fixture(t);
   const login = await f.login();

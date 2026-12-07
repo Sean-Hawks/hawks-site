@@ -156,6 +156,36 @@ test("gateway forwards application sessions but never administrator credentials"
   );
 });
 
+test("the withdrawal route allows website POSTs and forwards application sessions", async () => {
+  const path = "/v1/comments/messages?action=withdraw";
+  const preflight = await gateway.fetch(
+    request(path, { method: "OPTIONS" }),
+    forbiddenBackend,
+  );
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Methods"), "GET, POST, OPTIONS");
+  const token = `Bearer hcs_${"a".repeat(43)}`;
+  const response = await gateway.fetch(
+    request(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: token },
+      body: JSON.stringify({ id: 42 }),
+    }),
+    {
+      COMMENTS_BACKEND: {
+        async fetch(req) {
+          assert.equal(req.url, `http://127.0.0.1:8790${path}`);
+          assert.equal(req.headers.get("Authorization"), token);
+          assert.deepEqual(await req.json(), { id: 42 });
+          return new Response("{}");
+        },
+      },
+    },
+  );
+  assert.equal(response.status, 200);
+});
+
 test("notification forms accept their own origin without widening comment CORS", async () => {
   const headers = {
     Origin: "https://hawks-comments.sean-hawks.workers.dev",

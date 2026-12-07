@@ -1,7 +1,10 @@
-import { Github, Reply } from "lucide-react";
+import { Github, Reply, Undo2 } from "lucide-react";
 import type { CommentMessage } from "../lib/comments-client";
 import CommentFeedback from "./CommentFeedback";
 import { normalizeAuthorWebsite } from "../../comments-server/shared/author-website.mjs";
+
+const actionClass =
+  "inline-flex min-h-11 items-center gap-1.5 text-sm text-[rgb(var(--muted))] hover:text-[rgb(var(--accent))] disabled:opacity-50";
 
 export default function CommentThread({
   message,
@@ -10,6 +13,7 @@ export default function CommentThread({
   onReply,
   sent,
   busy,
+  withdrawal,
   depth = 0,
 }: {
   message: CommentMessage;
@@ -18,9 +22,22 @@ export default function CommentThread({
   onReply: (message: CommentMessage) => void;
   sent: { id: number; notice: string } | null;
   busy: boolean;
+  withdrawal: {
+    ownerId: number | null;
+    pendingId: number | null;
+    error: { id: number; message: string } | null;
+    disabled: boolean;
+    request: (message: CommentMessage) => Promise<void>;
+  };
   depth?: number;
 }) {
   const authorWebsite = normalizeAuthorWebsite(message.authorWebsite).value;
+  const canWithdraw =
+    withdrawal.ownerId !== null && withdrawal.ownerId === message.githubId;
+  const removedTitle = message.withdrawn ? "留言已收回" : "留言已刪除";
+  const removedBody = message.withdrawn
+    ? "這則留言已由作者收回。"
+    : "這則留言已由管理員刪除。";
   return (
     <li
       id={`comment-${message.id}`}
@@ -70,7 +87,7 @@ export default function CommentThread({
             </a>
           ) : (
             <span className="break-all text-sm font-semibold">
-              {message.deleted ? "留言已刪除" : message.name}
+              {message.deleted ? removedTitle : message.name}
             </span>
           )}
           <time
@@ -112,18 +129,36 @@ export default function CommentThread({
           </p>
         )}
         <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]">
-          {message.deleted ? "這則留言已由管理員刪除。" : message.body}
+          {message.deleted ? removedBody : message.body}
         </p>
         {!message.deleted && (
-          <button
-            type="button"
-            onClick={() => onReply(message)}
-            disabled={busy}
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-[rgb(var(--muted))] hover:text-[rgb(var(--accent))] disabled:opacity-50"
-          >
-            <Reply size={14} aria-hidden="true" />
-            回覆
-          </button>
+          <div className="mt-2 flex flex-wrap gap-x-4">
+            <button
+              type="button"
+              onClick={() => onReply(message)}
+              disabled={busy}
+              className={actionClass}
+            >
+              <Reply size={14} aria-hidden="true" />
+              回覆
+            </button>
+            {canWithdraw && (
+              <button
+                type="button"
+                onClick={() => void withdrawal.request(message)}
+                disabled={busy || withdrawal.disabled}
+                className={actionClass}
+              >
+                <Undo2 size={14} aria-hidden="true" />
+                {withdrawal.pendingId === message.id ? "收回中…" : "收回留言"}
+              </button>
+            )}
+          </div>
+        )}
+        {withdrawal.error?.id === message.id && (
+          <CommentFeedback tone="error" title="留言收回未完成">
+            {withdrawal.error.message}
+          </CommentFeedback>
         )}
       </article>
       {Boolean(childrenByParent.get(message.id)?.length) && (
@@ -143,6 +178,7 @@ export default function CommentThread({
               onReply={onReply}
               sent={sent}
               busy={busy}
+              withdrawal={withdrawal}
               depth={depth + 1}
             />
           ))}

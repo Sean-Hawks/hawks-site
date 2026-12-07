@@ -123,7 +123,9 @@ docker compose logs --tail=50
 
 SQLite 存在 `comments-data` named volume；8790 只發布到主機 loopback。Cloudflare Tunnel 仍指向主機的 `127.0.0.1:8790`，設定 `COMMENTS_PROXY=cloudflare`。不要同時啟動 systemd 和 Compose。Docker image 已在本機 Linux 容器（Node 22）驗證啟動、健康檢查與 SQLite 寫入；Compose 設定已通過解析檢查。實際 WSL 使用原生 systemd，未在 WSL 改用 Docker。
 
-## 刪除與備份
+## 收回、刪除與備份
+
+登入 GitHub 後，可以在自己以該帳號發出的留言旁按「收回留言」。確認後會移除留言內容、公開的作者資料與網站連結，並保留「留言已收回」和原有回覆。
 
 網站每則留言顯示 `#ID`。在 WSL 的服務目錄：
 
@@ -131,7 +133,7 @@ SQLite 存在 `comments-data` named volume；8790 只發布到主機 loopback。
 npm run delete -- 123
 ```
 
-使用 `.env` 的管理 token 呼叫本機 API。刪除會清空名稱與內文，留下「留言已刪除」佔位，保留其他人的回覆；訪客重新整理後會看到變更。沒有一般使用者編輯或刪除功能。
+使用 `.env` 的管理 token 呼叫本機 API。管理員刪除時會清除公開的作者資料與內文，並保留「留言已刪除」和原有回覆。
 
 SQLite 使用 WAL；直接複製正在使用的單一 `.sqlite` 檔可能漏掉最近留言。systemd 版本先停止服務，備份整個 `.data`，再啟動：
 
@@ -146,12 +148,13 @@ systemctl --user start hawks-comments
 ## API 與限制
 
 - `GET /healthz`：讀取 SQLite 的健康檢查。
-- `GET /v1/comments/messages?page=/blog/slug/`：最近 100 則，包含刪除佔位；`hasMore` 表示還有更早留言。
+- `GET /v1/comments/messages?page=/blog/slug/` 回傳最近 100 則留言，包含收回和刪除佔位。`hasMore` 表示還有更早留言。
 - `GET ...&before=123`：載入 ID 小於 123 的留言。
 - `POST /v1/comments/messages?page=...`：JSON `{requestId, name, body, replyTo, token, website}`。`requestId` 是客戶端 UUID，用於結果不明時的重試；不同內容不能重用。`replyTo` 可為 null，回覆必須屬於同一頁。
+- `POST /v1/comments/messages?action=withdraw` 接受 JSON `{id}`，需留言作者的 GitHub 登入 Bearer token。成功或同一作者重試時都會回傳 `{message}`，其中 `deleted` 和 `withdrawn` 皆為 1。
 - `DELETE /v1/comments/messages/:id`：需 Bearer 管理 token。
 
-單一來源 IP 每分鐘最多 6 次送出嘗試、120 次 API 請求，跨頁共用。速率限制保存在記憶體，服務重啟會重置；原始 IP 與 token 不保存到 SQLite，也不記錄留言內文。這不是完整的反垃圾內容審核系統。留言與暱稱會持續保留，直到管理員刪除；備份可能仍含刪除前內容。
+單一來源 IP 每分鐘最多 6 次送出嘗試、120 次 API 請求，跨頁共用。速率限制保存在記憶體，服務重啟會重置；原始 IP 與 token 不保存到 SQLite，也不記錄留言內文。留言內容與暱稱會公開到作者收回或管理員刪除為止。備份可能仍保留原始資料。
 
 ```sh
 npm test
