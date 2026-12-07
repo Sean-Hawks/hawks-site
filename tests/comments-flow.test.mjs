@@ -246,8 +246,11 @@ test("a signed-in reader can confirm, retry, and withdraw their own message whil
   assert.match(document.querySelector('[role="alert"]').textContent, /留言收回未完成/);
   assert.ok(withdrawOwn());
   await click(withdrawOwn());
-  assert.match(document.getElementById("comment-1").textContent, /留言已收回/);
-  assert.doesNotMatch(document.getElementById("comment-1").textContent, /原留言/);
+  const withdrawn = document.getElementById("comment-1");
+  const status = document.getElementById(withdrawn.getAttribute("aria-labelledby"));
+  assert.equal(status.textContent, "留言已收回");
+  assert.equal(withdrawn.querySelector("time").dateTime, ownMessage.createdAt);
+  assert.doesNotMatch(withdrawn.textContent, /原留言/);
   assert.match(document.getElementById("comment-2").textContent, /其他讀者的回覆/);
   assert.equal(action(ownMessage.id, "回覆"), undefined);
   assert.equal(withdrawOwn(), undefined);
