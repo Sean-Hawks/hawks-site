@@ -13,9 +13,9 @@ tags:
 note: ""
 link: https://kimi-hana-movie.com/
 image:
-  src: ""
-  alt: You, Fireworks, and Our Promise movie poster
-  credit: ""
-  source: ""
+  src: /images/library/you-fireworks-and-our-promise.jpg
+  alt: You, Fireworks, and Our Promise main visual
+  credit: ©映画「君と花火と約束と」製作委員会
+  source: https://kimi-hana-movie.com/
 statusVisibility: published
 ---
