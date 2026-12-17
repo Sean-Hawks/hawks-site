@@ -21,7 +21,7 @@ bannerCaption:
 
 ## 書審
 
-基本上 A 組強調我在 **[HiPAC](/blog/hipac/)** 的經驗，B 組比較強調 **[AIS3 最佳專題](/blog/ais3/#專題快速看)**上面的技術細節。
+基本上 A 組強調我在 [**HiPAC**](/blog/hipac/) 的經驗，B 組比較強調 [**AIS3 最佳專題**](/blog/ais3/#專題快速看)上面的技術細節。
 
 ::portfolios{groups="nthu-cs-a,nthu-cs-b"}
 

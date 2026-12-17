@@ -38,7 +38,7 @@ seriesOrder: 5
 :::interview-questions
 1. 你打算怎麼補強**高職數學**？
 2. 你接下來想怎麼發展**音樂**這一塊？
-3. 能聊聊你在 **[HiPAC 國網盃](/blog/hipac/#day-1)** 做效能優化的技術細節嗎？
+3. 能聊聊你在 [**HiPAC 國網盃**](/blog/hipac/#day-1) 做效能優化的技術細節嗎？
 4. 在 **FUTUREMODE × SITCON Hackathon**，你們怎麼分工？
 5. 在這些專案裡，**LLM** 參與到什麼程度？
 6. 你用過哪些**模型**？
