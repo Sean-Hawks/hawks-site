@@ -46,7 +46,7 @@ bannerCaption:
 
 ## 陽明交大資工
 
-交大資工的十項專長要分成十個檔案上傳。**一般組**的第一個是 HiPAC，接著是 AIS3、urtube 跟 slurmtop。到了**資安組**，我就把 AIS3、THJCC 跟 Pre-exam 擺到最前面，HiPAC 排第四。
+交大資工的十項專長要分成十個檔案上傳。**一般組**的第一個是 [HiPAC](/blog/hipac/)，接著是 [AIS3](/blog/ais3/#專題快速看)、urtube 跟 [slurmtop](/blog/hipac/#day-1)。到了**資安組**，我就把 AIS3、THJCC 跟 Pre-exam 擺到最前面，HiPAC 排第四。
 
 ::portfolios{groups="nycu-cs-604,nycu-cs-605"}
 
@@ -54,7 +54,7 @@ bannerCaption:
 
 ::portfolios{groups="ntnu-csie"}
 
-結果這三組都沒過，[清大資工 A、B 兩組](/blog/special-admissions-nthu-cs/)倒是都有進面試。光看分數，我也說不準到底是哪個部分有差。如果想參考我的備審，可以挑一個專案，像是 HiPAC 或 AIS3，看看我在不同組別把它放在哪裡、寫了哪些細節。
+結果這三組都沒過，[清大資工 A、B 兩組](/blog/special-admissions-nthu-cs/#書審)倒是都有進面試。光看分數，我也說不準到底是哪個部分有差。如果想參考我的備審，可以挑一個專案，像是 HiPAC 或 AIS3，看看我在不同組別把它放在哪裡、寫了哪些細節。
 
 ## 交大資工招生統計
 
