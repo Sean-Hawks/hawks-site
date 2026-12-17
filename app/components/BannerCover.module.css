@@ -1,0 +1,145 @@
+.cover {
+  --gold: #ffca66;
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #fff8e9;
+  background:
+    radial-gradient(ellipse at 50% 57%, #28190e57 5%, transparent 72%),
+    linear-gradient(175deg, #16100cb3, #18110d70 47%, #130c08b8);
+  text-shadow: 0 1px 3px #180f0780, 0 2px 12px #180f075c;
+  line-height: 1;
+}
+
+.edition {
+  position: absolute;
+  top: 7%;
+  left: 4%;
+  padding-left: 0.7em;
+  border-left: 0.2em solid var(--gold);
+  font-size: max(11px, 1.8cqw);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.13em;
+}
+
+.flight {
+  position: absolute;
+  top: 7%;
+  right: 4%;
+  width: 20%;
+  color: var(--gold);
+  filter: drop-shadow(0 1px 3px #28140045);
+}
+
+.title,
+.subtitle {
+  font-family: "Songti TC", "Noto Serif TC", "Source Han Serif TC", "PMingLiU", serif;
+  font-weight: 900;
+}
+
+.title {
+  position: relative;
+  font-size: 12.6cqw;
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+}
+
+.title::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 100%;
+  width: 0.205em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.052em solid var(--gold);
+}
+
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: 1.05em;
+  margin-top: 2.65cqw;
+  font-size: 3.35cqw;
+  letter-spacing: 0.32em;
+}
+
+.subtitle::before,
+.subtitle::after {
+  content: "";
+  width: 2.4em;
+  height: 1px;
+  background: var(--gold);
+}
+
+.subtitle::after {
+  margin-left: -0.32em;
+}
+
+.signature {
+  position: absolute;
+  right: 4%;
+  bottom: 7%;
+  font: 950 max(12px, 2.35cqw)/1 Inter, system-ui, sans-serif;
+  letter-spacing: -0.075em;
+}
+
+.signature span {
+  margin-left: 0.08em;
+  color: transparent;
+  -webkit-text-stroke: 0.055em #fff8e9;
+}
+
+@container (width < 550px) {
+  .title {
+    font-size: 14.5cqw;
+  }
+
+  .subtitle {
+    font-size: max(13px, 4.3cqw);
+  }
+}
+
+/* 列表縮圖：寬度只有 160px 左右，拿掉 px 下限讓字跟著縮，副標放大才讀得到 */
+.compact .edition {
+  font-size: 5.4cqw;
+  letter-spacing: 0.06em;
+  border-left-width: 0.16em;
+  padding-left: 0.45em;
+}
+
+.compact .flight {
+  width: 22%;
+}
+
+.compact .title {
+  font-size: 16cqw;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+}
+
+.compact .subtitle {
+  margin-top: 3.5cqw;
+  gap: 0.5em;
+  font-size: 6.6cqw;
+  letter-spacing: 0.14em;
+}
+
+.compact .subtitle::before,
+.compact .subtitle::after {
+  width: 1em;
+}
+
+.compact .subtitle::after {
+  margin-left: -0.14em;
+}
+
+.compact .signature {
+  display: none;
+}

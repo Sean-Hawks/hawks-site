@@ -1,0 +1,82 @@
+{
+  "nthu-college": {
+    "name": "清華學院學士班甲組",
+    "files": [
+      {"file": "nthu-college/autobiography.pdf", "title": "自傳", "pages": 4},
+      {"file": "nthu-college/supporting-materials.pdf", "title": "其他有利申請資料", "pages": 10}
+    ]
+  },
+  "nthu-cs-a": {
+    "name": "清大資工 A 組（大型專案組）",
+    "files": [
+      {"file": "nthu-cs-a/autobiography.pdf", "title": "自傳", "pages": 6},
+      {"file": "nthu-cs-a/supporting-materials.pdf", "title": "其他有利資料", "pages": 29}
+    ]
+  },
+  "nthu-cs-b": {
+    "name": "清大資工 B 組（資安組）",
+    "files": [
+      {"file": "nthu-cs-b/autobiography.pdf", "title": "自傳", "pages": 6},
+      {"file": "nthu-cs-b/supporting-materials.pdf", "title": "其他有利資料", "pages": 27}
+    ]
+  },
+  "nycu-aretehp": {
+    "name": "陽明交大百川",
+    "files": [
+      {"file": "nycu-aretehp/handwritten-autobiography.pdf", "title": "手寫自傳", "pages": 3},
+      {"file": "nycu-aretehp/study-plan.pdf", "title": "讀書計畫", "pages": 2},
+      {"file": "nycu-aretehp/supporting-materials.pdf", "title": "其他有利資料", "pages": 26},
+      {"file": "nycu-aretehp/project-links.pdf", "title": "非平面作品連結", "pages": 1}
+    ]
+  },
+  "nycu-cs-604": {
+    "name": "陽明交大資工一般組（604）",
+    "files": [
+      {"file": "nycu-cs-604/autobiography.pdf", "title": "自傳", "pages": 2},
+      {"file": "nycu-cs-604/study-plan.pdf", "title": "讀書計畫", "pages": 2},
+      {"file": "nycu-cs-604/01-hipac.pdf", "title": "HiPAC", "pages": 5, "specialty": 1},
+      {"file": "nycu-cs-604/02-ais3.pdf", "title": "AIS3", "pages": 4, "specialty": 2},
+      {"file": "nycu-cs-604/03-urtube.pdf", "title": "urtube", "pages": 3, "specialty": 3},
+      {"file": "nycu-cs-604/04-slurmtop.pdf", "title": "slurmtop", "pages": 2, "specialty": 4},
+      {"file": "nycu-cs-604/05-computai.pdf", "title": "ComputAI", "pages": 1, "specialty": 5},
+      {"file": "nycu-cs-604/06-machine-learning.pdf", "title": "機器學習", "pages": 4, "specialty": 6},
+      {"file": "nycu-cs-604/07-thjcc.pdf", "title": "THJCC", "pages": 1, "specialty": 7},
+      {"file": "nycu-cs-604/08-pre-exam.pdf", "title": "Pre-exam", "pages": 1, "specialty": 8},
+      {"file": "nycu-cs-604/09-apcs.pdf", "title": "APCS", "pages": 1, "specialty": 9},
+      {"file": "nycu-cs-604/10-website.pdf", "title": "個人網站", "pages": 1, "specialty": 10},
+      {"file": "nycu-cs-604/supporting-materials.pdf", "title": "其他有利證明", "pages": 4}
+    ]
+  },
+  "nycu-cs-605": {
+    "name": "陽明交大資工資安組（605）",
+    "files": [
+      {"file": "nycu-cs-605/autobiography.pdf", "title": "自傳", "pages": 2},
+      {"file": "nycu-cs-605/study-plan.pdf", "title": "讀書計畫", "pages": 2},
+      {"file": "nycu-cs-605/01-ais3.pdf", "title": "AIS3", "pages": 4, "specialty": 1},
+      {"file": "nycu-cs-605/02-thjcc.pdf", "title": "THJCC", "pages": 1, "specialty": 2},
+      {"file": "nycu-cs-605/03-pre-exam.pdf", "title": "Pre-exam", "pages": 2, "specialty": 3},
+      {"file": "nycu-cs-605/04-hipac.pdf", "title": "HiPAC", "pages": 5, "specialty": 4},
+      {"file": "nycu-cs-605/05-urtube.pdf", "title": "urtube", "pages": 3, "specialty": 5},
+      {"file": "nycu-cs-605/06-slurmtop.pdf", "title": "slurmtop", "pages": 2, "specialty": 6},
+      {"file": "nycu-cs-605/07-computai.pdf", "title": "ComputAI", "pages": 1, "specialty": 7},
+      {"file": "nycu-cs-605/08-machine-learning.pdf", "title": "機器學習", "pages": 4, "specialty": 8},
+      {"file": "nycu-cs-605/09-apcs.pdf", "title": "APCS", "pages": 1, "specialty": 9},
+      {"file": "nycu-cs-605/10-website.pdf", "title": "個人網站", "pages": 1, "specialty": 10},
+      {"file": "nycu-cs-605/supporting-materials.pdf", "title": "其他有利證明", "pages": 4}
+    ]
+  },
+  "ncku-csie": {
+    "name": "成大資工",
+    "files": [
+      {"file": "ncku-csie/autobiography.pdf", "title": "自傳", "pages": 6},
+      {"file": "ncku-csie/achievements.pdf", "title": "競賽成果、特殊表現或作品證明", "pages": 23},
+      {"file": "ncku-csie/supporting-materials.pdf", "title": "其他有利資料", "pages": 8}
+    ]
+  },
+  "ntnu-csie": {
+    "name": "臺師大資工資安組",
+    "files": [
+      {"file": "ntnu-csie.pdf", "title": "資料審查（自傳與其他有利資料）", "pages": 33}
+    ]
+  }
+}

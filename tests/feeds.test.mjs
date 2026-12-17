@@ -27,7 +27,7 @@ const post = {
 };
 test("feeds include public content and only full Library reviews", () => {
   const items = buildFeedItems(
-    [post, { ...post, status: "draft" }, { ...post, status: " PRIVATE " }],
+    [post, { ...post, status: "draft" }, { ...post, status: " PRIVATE " }, { ...post, status: "unlisted" }],
     [{ id: "a", title: "Note", date: "2026-01-01", desc: "Body" }],
     [
       {

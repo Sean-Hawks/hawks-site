@@ -16,7 +16,7 @@ export default function ArticleActions({
   path,
   date,
 }: {
-  id: string;
+  id?: string;
   title: string;
   path: string;
   date?: string;
@@ -61,8 +61,8 @@ export default function ArticleActions({
         className="border-t border-[rgb(var(--line)/0.12)] px-4 py-4 sm:px-10"
       >
         <div className="flex flex-wrap items-start gap-1.5">
-          <ArticleHeart id={id} />
-          <SaveForLater id={id} />
+          {id && <ArticleHeart id={id} />}
+          {id && <SaveForLater id={id} />}
           <button
             type="button"
             onClick={share}

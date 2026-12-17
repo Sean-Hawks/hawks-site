@@ -12,7 +12,7 @@ export type ExploreItem = {
   minutes: number;
 };
 const isPublic = (status?: string) =>
-  !["draft", "private"].includes(status?.trim().toLowerCase() ?? "");
+  !["draft", "private", "unlisted"].includes(status?.trim().toLowerCase() ?? "");
 function plain(content = "") {
   return stripMarkdown(
     content

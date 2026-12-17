@@ -29,3 +29,7 @@ test('duplicate headings have unique matching TOC and rendered anchor IDs', () =
   for (const heading of getArticleHeadings(content)) assert.ok(ids.includes(heading.id));
   assert.deepEqual(ids, ['intro','intro-1','intro-1-1','intro-2','section']);
 });
+test('clock times in headings survive remark-directive parsing', () => {
+  const headings = getArticleHeadings('### 0:00–3:04 開場\n\n### 11/29 12:36 面試');
+  assert.deepEqual(Array.from(headings, item => item.title), ['0:00–3:04 開場', '11/29 12:36 面試']);
+});

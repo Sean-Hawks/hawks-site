@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { libraryCategories } from "./data/library";
 import { getAllLibraryItems } from "./lib/library";
-import { getSortedPostsData } from "./lib/posts";
+import { getPostSeries, getSortedPostsData } from "./lib/posts";
 import { getAllSiteTags } from "./lib/site-tags";
 import { getSortedTalksData } from "./lib/talks";
 
@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     "",
     "/blog/",
+    "/blog/series/",
     "/timeline/",
     "/library/",
     "/project/",
@@ -34,11 +35,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route === "" ? 1 : 0.7,
   }));
 
-  const blogRoutes = getSortedPostsData().map((post) => ({
+  const posts = getSortedPostsData();
+  const blogRoutes = posts.map((post) => ({
     url: `${siteUrl}/blog/${post.slug}/`,
     lastModified: toDate(post.date),
     changeFrequency: "monthly" as const,
     priority: 0.8,
+  }));
+
+  const seriesRoutes = getPostSeries(posts).map((series) => ({
+    url: `${siteUrl}/blog/series/${series.slug}/`,
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
   }));
 
   const talkRoutes = getSortedTalksData().map((talk) => ({
@@ -72,6 +80,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...staticRoutes,
     ...blogRoutes,
+    ...seriesRoutes,
     ...talkRoutes,
     ...libraryCategoryRoutes,
     ...libraryReviewRoutes,

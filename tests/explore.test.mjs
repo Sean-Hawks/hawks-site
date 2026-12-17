@@ -37,6 +37,7 @@ test("the discovery pool excludes private, empty and non-review content", () => 
     [
       post,
       { ...post, slug: "private", status: "private" },
+      { ...post, slug: "hidden", status: " UNLISTED " },
       { ...post, slug: "empty", content: "![[image.jpg]]" },
     ],
     [{ id: "note", title: "Note", date: "2026-02-01", desc: "Hello" }],

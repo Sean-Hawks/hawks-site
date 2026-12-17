@@ -3,11 +3,14 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Feather, Heart } from "lucide-react";
 import Header from "../components/Header";
 import ThemeStyles from "../components/ThemeStyles";
-import { getPostDescription, getSortedPostsData } from "../lib/posts";
+import { getPostDescription, getPostSeries, getSortedPostsData } from "../lib/posts";
 import { getSortedTalksData } from "../lib/talks";
 import { getAllLibraryItems } from "../lib/library";
 import type { LibraryItem } from "../data/library";
 import type { Metadata } from "next";
+import SeriesList from "./SeriesList";
+import BannerCover from "../components/BannerCover";
+import type { Post } from "../types";
 
 type BlogEntry = {
   id: string;
@@ -17,6 +20,8 @@ type BlogEntry = {
   date: string;
   summary: string;
   image: string;
+  imagePosition?: string;
+  caption?: Post["bannerCaption"];
   tags: string[];
 };
 
@@ -38,9 +43,14 @@ function longDate(date: string) {
   return `${year}.${month}.${day}`;
 }
 
-function shortDate(date: string) {
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+/** 分類用的泛用 tag，列表上已經有「文章／近況」標籤，不必再顯示。 */
+const GENERIC_TAGS = new Set(["blog", "部落格"]);
+
+function splitDate(date: string) {
   const [, month, day] = date.split("-");
-  return month && day ? `${month}.${day}` : date;
+  return { month: MONTHS[Number(month) - 1] ?? month ?? "", day: day ?? date };
 }
 
 function firstContentImage(content = "", banner = "") {
@@ -84,6 +94,7 @@ function favoriteLibraryItems(items: LibraryItem[]) {
 export default function BlogPage() {
   const talks = getSortedTalksData();
   const posts = getSortedPostsData();
+  const seriesList = getPostSeries(posts);
   const favorites = favoriteLibraryItems(getAllLibraryItems());
 
   const notes: BlogEntry[] = talks.map((talk) => ({
@@ -105,6 +116,8 @@ export default function BlogPage() {
     date: post.date,
     summary: plainText(getPostDescription(post, 360), 300),
     image: firstContentImage(post.content, post.banner),
+    imagePosition: post.banner ? post.bannerPosition : undefined,
+    caption: post.banner ? post.bannerCaption : undefined,
     tags: post.tags,
   }));
 
@@ -129,61 +142,70 @@ export default function BlogPage() {
           </div>
         </header>
 
-        <section className="mt-12 grid gap-5 lg:grid-cols-[1.08fr_0.92fr]" aria-label="最新內容">
+        <section className="mt-12 grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]" aria-label="最新內容">
+          {latestEssay && (
+            <Link href={latestEssay.href} className="now-desk-feature now-desk-feature-essay group">
+              {latestEssay.image && (
+                <div className="now-desk-banner">
+                  <Image
+                    src={latestEssay.image}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1152px) 640px, (min-width: 1024px) 56vw, 100vw"
+                    style={{ objectPosition: latestEssay.imagePosition }}
+                    className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                    priority
+                  />
+                  {latestEssay.caption && <BannerCover caption={latestEssay.caption} />}
+                </div>
+              )}
+              <div className="now-desk-feature-body">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="now-desk-label"><BookOpen className="h-3.5 w-3.5" />最近文章</span>
+                  <time className="now-desk-date" dateTime={latestEssay.date}>{longDate(latestEssay.date)}</time>
+                </div>
+                <h2 className="mt-5 font-serif text-2xl font-bold leading-snug tracking-tight transition-colors group-hover:text-[rgb(var(--accent))] sm:text-3xl">
+                  {latestEssay.title}
+                </h2>
+                <p className="mt-3 line-clamp-2 text-sm leading-7 text-[rgb(var(--text)/0.7)]">
+                  {latestEssay.summary}
+                </p>
+                <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[rgb(var(--accent))]">
+                  閱讀文章 <ArrowRight className="h-4 w-4" />
+                </span>
+              </div>
+            </Link>
+          )}
+
           {latestNote && (
             <Link href={latestNote.href} className="now-desk-feature now-desk-feature-note group">
               <div className="flex items-center justify-between gap-4">
                 <span className="now-desk-label"><Feather className="h-3.5 w-3.5" />最新近況</span>
                 <time className="now-desk-date" dateTime={latestNote.date}>{longDate(latestNote.date)}</time>
               </div>
-              <div className="relative mt-auto pt-16 sm:pt-24">
-                <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight transition-colors group-hover:text-[rgb(var(--accent))] sm:text-4xl">
+              <div className="relative mt-auto pt-12">
+                <h2 className="font-serif text-2xl font-bold leading-snug tracking-tight transition-colors group-hover:text-[rgb(var(--accent))] sm:text-3xl">
                   {latestNote.title}
                 </h2>
-                <p className="mt-4 max-w-xl text-base leading-7 text-[rgb(var(--text)/0.72)]">
+                <p className="mt-4 line-clamp-[8] text-sm leading-7 text-[rgb(var(--text)/0.72)]">
                   {latestNote.summary}
                 </p>
-                <span className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[rgb(var(--accent))]">
+                <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[rgb(var(--accent))]">
                   繼續讀 <ArrowRight className="h-4 w-4" />
                 </span>
               </div>
             </Link>
           )}
-
-          {latestEssay && (
-            <Link href={latestEssay.href} className="now-desk-feature now-desk-feature-essay group">
-              {latestEssay.image && (
-                <div className="now-desk-cover">
-                  <Image
-                    src={latestEssay.image}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1024px) 500px, 100vw"
-                    className="object-cover"
-                    priority
-                  />
-                </div>
-              )}
-              <div className="relative flex flex-1 flex-col">
-                <div className="flex items-center justify-between gap-4">
-                  <span className="now-desk-label"><BookOpen className="h-3.5 w-3.5" />最近文章</span>
-                  <time className="now-desk-date" dateTime={latestEssay.date}>{longDate(latestEssay.date)}</time>
-                </div>
-                <div className="mt-auto pt-16 sm:pt-24">
-                  <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight transition-colors group-hover:text-[rgb(var(--accent))] sm:text-4xl">
-                    {latestEssay.title}
-                  </h2>
-                  <p className="mt-4 line-clamp-3 text-sm leading-7 text-[rgb(var(--text)/0.7)]">
-                    {latestEssay.summary}
-                  </p>
-                  <span className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[rgb(var(--accent))]">
-                    閱讀文章 <ArrowRight className="h-4 w-4" />
-                  </span>
-                </div>
-              </div>
-            </Link>
-          )}
         </section>
+
+        {seriesList.length > 0 && (
+          <section id="series" aria-labelledby="blog-series-heading" className="mt-12 scroll-mt-24">
+            <h2 id="blog-series-heading" className="font-serif text-2xl font-bold tracking-tight">
+              <Link href="/blog/series/" className="hover:text-[rgb(var(--accent))]">系列文章</Link>
+            </h2>
+            <SeriesList seriesList={seriesList} />
+          </section>
+        )}
 
         <div className="mt-20 grid gap-14 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-20">
           <section aria-labelledby="recent-heading">
@@ -206,31 +228,37 @@ export default function BlogPage() {
                     <div className="now-desk-list">
                       {yearEntries.map((entry) => {
                         const showImage = entry.kind === "post" && entry.image;
+                        const tags = entry.tags.filter((tag) => !GENERIC_TAGS.has(tag.replace(/^#/, "").toLowerCase())).slice(0, 2);
+                        const { month, day } = splitDate(entry.date);
                         return (
                           <Link
                             key={entry.id}
                             href={entry.href}
                             className={showImage ? "now-desk-row now-desk-row-with-image group" : "now-desk-row group"}
                           >
-                            <time className="now-desk-row-date" dateTime={entry.date}>{shortDate(entry.date)}</time>
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
+                            <time className="now-desk-row-date" dateTime={entry.date}>
+                              <span className="now-desk-row-day">{day}</span>
+                              <span className="now-desk-row-month">{month}</span>
+                            </time>
+                            <div className="now-desk-row-body">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span className={entry.kind === "note" ? "now-desk-type" : "now-desk-type now-desk-type-post"}>
                                   {entry.kind === "note" ? "近況" : "文章"}
                                 </span>
-                                {entry.tags.slice(0, 2).map((tag) => <span key={tag} className="text-[10px] text-[rgb(var(--muted))]">{tag}</span>)}
+                                {tags.map((tag) => <span key={tag} className="now-desk-row-tag">{tag}</span>)}
                               </div>
-                              <h3 className="mt-2 font-serif text-xl font-bold leading-snug transition-colors group-hover:text-[rgb(var(--accent))]">
+                              <h3 className="mt-2.5 font-serif text-xl font-bold leading-snug transition-colors group-hover:text-[rgb(var(--accent))]">
                                 {entry.title}
+                                <ArrowRight className="now-desk-row-arrow" aria-hidden="true" />
                               </h3>
-                              <p className="mt-2 line-clamp-3 text-sm leading-6 text-[rgb(var(--muted))]">{entry.summary}</p>
+                              <p className="mt-2 line-clamp-2 text-sm leading-6 text-[rgb(var(--muted))]">{entry.summary}</p>
                             </div>
                             {showImage && (
                               <div className="now-desk-row-image">
-                                <Image src={entry.image} alt="" fill sizes="120px" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                                <Image src={entry.image} alt="" fill sizes="(min-width: 640px) 224px, 100vw" style={{ objectPosition: entry.imagePosition }} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                                {entry.caption && <BannerCover caption={entry.caption} compact />}
                               </div>
                             )}
-                            <ArrowRight className="mt-1 h-4 w-4 text-[rgb(var(--muted))] transition group-hover:translate-x-1 group-hover:text-[rgb(var(--accent))]" />
                           </Link>
                         );
                       })}

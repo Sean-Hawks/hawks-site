@@ -3,6 +3,12 @@ export type RoleTag = {
   color: string;
 };
 
+export type PostSeriesMembership = {
+  slug: string;
+  order: number;
+  title?: string;
+};
+
 export interface Post {
   date: string;
   title: string;
@@ -11,10 +17,13 @@ export interface Post {
   sourceFile?: string;
   status?: string;
   tags: string[];
+  series?: PostSeriesMembership;
   relatedTalks?: string[];
   ogImage?: string;
   content?: string; // 文章完整內容（HTML 或 Markdown）
   banner?: string; // 新增：文章封面圖片路徑 (例如: "/images/banner.jpg")
+  bannerPosition?: string;
+  bannerCaption?: { edition: string; title: string; subtitle: string };
 }
 
 export interface Talk {

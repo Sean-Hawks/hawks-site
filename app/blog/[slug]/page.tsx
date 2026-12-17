@@ -1,7 +1,7 @@
 import { optimizedSrc, optimizedSrcSet } from "../../lib/image-loader";
 import Link from "next/link";
 import { ArrowLeft, FileText, Mic2 } from "lucide-react";
-import { getSortedPostsData, getPostBySlug, tagToSlug } from "../../lib/posts";
+import { getRoutablePosts, getPostBySlug, getPostSeriesBySlug, isUnlisted, tagToSlug } from "../../lib/posts";
 import { getSortedTalksData } from "../../lib/talks";
 import ThemeStyles from "../../components/ThemeStyles";
 import Header from "../../components/Header";
@@ -13,9 +13,11 @@ import type { Metadata } from "next";
 import ArticleActions from "../../components/ArticleActions";
 import { excerpt, stripMarkdown } from "../../lib/content";
 import { getRelatedTalksForPost } from "../../lib/related";
+import SeriesReadingNav from "../SeriesReadingNav";
+import BannerCover from "../../components/BannerCover";
 
 export async function generateStaticParams() {
-  const posts = getSortedPostsData();
+  const posts = getRoutablePosts();
   return posts.map((post) => ({
     slug: post.slug,
   }));
@@ -34,6 +36,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return {
     title,
+    robots: post && isUnlisted(post) ? { index: false, follow: false } : undefined,
     description,
     keywords: post?.tags,
     alternates: {
@@ -67,13 +70,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
-  const posts = getSortedPostsData();
+  const posts = getRoutablePosts();
+  const post = posts.find((item) => item.slug === slug);
   const talks = getSortedTalksData();
-  const postIndex = posts.findIndex((item) => item.slug === slug);
-  const previousPost = postIndex >= 0 ? posts[postIndex + 1] : undefined;
-  const nextPost = postIndex > 0 ? posts[postIndex - 1] : undefined;
-  const readingMinutes = Math.max(1, Math.ceil(stripMarkdown(post?.content ?? "").length / 500));
+  const unlisted = post && isUnlisted(post);
+  const group = post?.series ? getPostSeriesBySlug(post.series.slug, posts) : undefined;
+  const series = group?.posts.some(item => item.slug === slug) ? group : undefined;
+  const readingOrder = series?.posts ?? posts.filter(item => !isUnlisted(item));
+  const postIndex = readingOrder.findIndex((item) => item.slug === slug);
+  const nextOffset = series ? 1 : -1;
+  const previousPost = postIndex >= 0 ? readingOrder[postIndex - nextOffset] : undefined;
+  const nextPost = postIndex >= 0 ? readingOrder[postIndex + nextOffset] : undefined;
+  // 收合的 :::transcript 逐字稿屬於附錄，不算進閱讀時間。
+  const readableContent = (post?.content ?? "").replace(/^:::transcript[^\n]*\n[\s\S]*?^:::[ \t]*$/gm, "");
+  const readingMinutes = Math.max(1, Math.ceil(stripMarkdown(readableContent).length / 500));
   const relatedTalks = post ? getRelatedTalksForPost(post, talks) : [];
   const toc = getArticleHeadings(post?.content);
 
@@ -99,7 +109,7 @@ export default async function PostPage({ params }: PageProps) {
       <Header />
 
       <div className="w-full px-4 sm:px-3">
-        <main id="main-content" tabIndex={-1} className={`mx-auto grid grid-cols-1 gap-10 py-8 ${toc.length >= 2 ? "max-w-6xl lg:grid-cols-[240px_minmax(0,1fr)]" : "max-w-[860px]"}`}>
+        <main id="main-content" tabIndex={-1} className={`mx-auto grid grid-cols-1 gap-10 py-8 ${toc.length >= 2 ? "article-layout lg:grid-cols-[240px_minmax(0,1fr)]" : "article-layout article-layout--narrow"}`}>
           <ArticleSidebar headings={toc} />
 
           <div className="min-w-0">
@@ -116,16 +126,18 @@ export default async function PostPage({ params }: PageProps) {
             <article data-print-article className="overflow-hidden rounded-2xl border border-[rgb(var(--accent)/0.16)] bg-[rgb(var(--panel)/0.90)] shadow-[0_24px_80px_rgba(90,76,55,0.16)]">
               <div className="reading-header border-b border-[rgb(var(--accent)/0.12)] bg-gradient-to-br from-[rgb(var(--panel2)/0.92)] via-[rgb(var(--panel)/0.72)] to-[rgb(var(--accent)/0.06)] p-6 sm:p-10">
                 {post.banner && (
-                  <div className="-mx-6 -mt-6 mb-8 sm:-mx-10 sm:-mt-10 border-b border-[rgb(var(--line)/0.10)]">
+                  <div className="relative -mx-6 -mt-6 mb-8 sm:-mx-10 sm:-mt-10 border-b border-[rgb(var(--line)/0.10)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={optimizedSrc(post.banner, 960)}
                       srcSet={optimizedSrcSet(post.banner)}
                       sizes="(min-width: 800px) 780px, 100vw"
                       decoding="async"
-                      alt={post.title}
+                      alt={post.bannerCaption ? "" : post.title}
+                      style={{ objectPosition: post.bannerPosition }}
                       className="aspect-[16/9] w-full object-cover sm:aspect-[16/7]"
                     />
+                    {post.bannerCaption && <BannerCover caption={post.bannerCaption} />}
                   </div>
                 )}
 
@@ -135,7 +147,9 @@ export default async function PostPage({ params }: PageProps) {
                 </div>
 
                 <div className="flex flex-wrap gap-2 mb-4">
-                  {post.tags.map((tag) => (
+                  {post.tags.map((tag) => unlisted ? (
+                    <span key={tag} className="text-xs font-medium text-[rgb(var(--muted))]">{tag}</span>
+                  ) : (
                     <Link
                       key={tag}
                       href={`/blog/tag/${tagToSlug(tag)}`}
@@ -149,51 +163,58 @@ export default async function PostPage({ params }: PageProps) {
                 <h1 className="site-page-title font-serif text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text))] sm:text-4xl">
                   {post.title}
                 </h1>
-                <div className="mt-4 flex items-center gap-4 text-sm text-[rgb(var(--muted))]">
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[rgb(var(--muted))]">
                   <time className="flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--muted))] opacity-50"></span>
                     {post.date}
                   </time>
                   <span>{readingMinutes} min read</span>
                 </div>
+                {series && <SeriesReadingNav series={series} currentIndex={postIndex} />}
               </div>
 
               <div className="p-6 sm:p-10">
-                <div className="mx-auto max-w-[760px]">
+                <div className="article-measure mx-auto">
                   <ArticleContents headings={toc} />
                   <MarkdownContent
                     content={post.content}
+                    className={series?.slug === "special-admissions" ? "admissions-prose" : undefined}
                     assetBasePath={`/images/posts/${post.slug}`}
                   />
                 </div>
               </div>
-              <ArticleActions id={`post:${post.slug}`} title={post.title} date={post.date} path={`/blog/${post.slug}/`} />
+              <ArticleActions id={unlisted ? undefined : `post:${post.slug}`} title={post.title} date={post.date} path={`/blog/${post.slug}/`} />
             </article>
 
-            <nav className="mt-6 grid gap-3 sm:grid-cols-2">
-              {previousPost ? (
-                <Link
-                  href={`/blog/${previousPost.slug}`}
-                  className="rounded-2xl border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--panel)/0.78)] p-5 transition-colors hover:border-[rgb(var(--accent)/0.28)] hover:bg-[rgb(var(--panel))]"
-                >
-                  <div className="text-xs font-bold uppercase tracking-[0.16em] text-[rgb(var(--muted))]">上一篇</div>
-                  <div className="mt-2 font-bold">{previousPost.title}</div>
-                </Link>
-              ) : (
-                <div />
-              )}
-              {nextPost ? (
-                <Link
-                  href={`/blog/${nextPost.slug}`}
-                  className="rounded-2xl border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--panel)/0.78)] p-5 text-right transition-colors hover:border-[rgb(var(--accent)/0.28)] hover:bg-[rgb(var(--panel))]"
-                >
-                  <div className="text-xs font-bold uppercase tracking-[0.16em] text-[rgb(var(--muted))]">下一篇</div>
-                  <div className="mt-2 font-bold">{nextPost.title}</div>
-                </Link>
-              ) : (
-                <div />
-              )}
-            </nav>
+            {(series || previousPost || nextPost) && (
+              <nav aria-label={series ? "系列文章導覽" : "文章導覽"} className="mt-6 grid gap-3 sm:grid-cols-2">
+                {previousPost && (
+                  <Link
+                    href={`/blog/${previousPost.slug}/`}
+                    rel="prev"
+                    className="rounded-2xl border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--panel)/0.78)] p-5 transition-colors hover:border-[rgb(var(--accent)/0.28)] hover:bg-[rgb(var(--panel))]"
+                  >
+                    <div className="text-xs font-bold tracking-wider text-[rgb(var(--muted))]">{series ? "系列上一篇" : "上一篇"}</div>
+                    <div className="mt-2 font-bold">{previousPost.title}</div>
+                  </Link>
+                )}
+                {nextPost && (
+                  <Link
+                    href={`/blog/${nextPost.slug}/`}
+                    rel="next"
+                    className="rounded-2xl border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--panel)/0.78)] p-5 text-right transition-colors hover:border-[rgb(var(--accent)/0.28)] hover:bg-[rgb(var(--panel))] sm:col-start-2"
+                  >
+                    <div className="text-xs font-bold tracking-wider text-[rgb(var(--muted))]">{series ? "系列下一篇" : "下一篇"}</div>
+                    <div className="mt-2 font-bold">{nextPost.title}</div>
+                  </Link>
+                )}
+                {series && (
+                  <Link href={`/blog/series/${series.slug}/`} className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-[rgb(var(--accent))] hover:underline sm:col-span-2">
+                    回到系列目錄
+                  </Link>
+                )}
+              </nav>
+            )}
 
             {relatedTalks.length > 0 && (
               <section className="mt-6 rounded-2xl border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--panel)/0.78)] p-5">

@@ -8,6 +8,9 @@ import type { Root, RootContent } from 'mdast';
 export type ArticleHeading = { id: string; title: string; level: number };
 
 function nodeText(node: RootContent): string {
+  // 「0:00–3:04」的「:00」會被 remark-directive 解析成 text directive，這裡還原成原文。
+  const directive = node as { type: string; name?: string };
+  if (directive.type === 'textDirective' && /^\d/.test(directive.name ?? '')) return `:${directive.name}`;
   if ('value' in node) return node.value;
   if (node.type === 'image') return node.alt ?? '';
   if ('children' in node) return node.children.map(child => nodeText(child as RootContent)).join('');

@@ -924,13 +924,12 @@ html[data-gui="console"] {
 :root[data-gui="console"] .now-desk-section-heading h2 {
   color: var(--foreground);
 }
-:root[data-gui="console"] .now-desk-cover {
-  position: relative;
-  height: 200px;
-  flex-shrink: 0;
-  margin: -24px -24px 24px;
-  border-bottom: 1px solid var(--info-border);
-  overflow: hidden;
+:root[data-gui="console"] .now-desk-feature.now-desk-feature-essay {
+  min-height: 0;
+  padding: 0;
+}
+:root[data-gui="console"] .now-desk-banner {
+  border-bottom-color: var(--info-border);
 }
 @media (max-width: 639px) {
   :root[data-gui="console"] .signal-page-title {
@@ -1048,42 +1047,32 @@ html[data-gui="console"] {
 }
 
 :root[data-gui="console"] .now-desk-row {
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) 1rem;
-  gap: 1rem;
-  padding: 1.5rem 0;
   border-top: 1px solid var(--border);
-  transition:
-    padding 180ms ease,
-    background-color 180ms ease;
 }
 
 :root[data-gui="console"] .now-desk-row:first-child {
   border-top: 0;
 }
 
-:root[data-gui="console"] .now-desk-row:hover {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
-  background: transparent;
+:root[data-gui="console"] .now-desk-row::before {
+  background: rgb(var(--panel));
 }
 
-:root[data-gui="console"] .now-desk-row-date {
-  padding-top: 0.15rem;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+:root[data-gui="console"] .now-desk-row-day {
+  font-family: var(--font-mono);
+  font-size: 22px;
+}
+
+:root[data-gui="console"] .now-desk-row-month {
+  font-family: var(--font-mono);
   font-size: 11px;
-  color: rgb(var(--muted));
+  font-weight: 400;
 }
 
 :root[data-gui="console"] .now-desk-row-image {
-  position: relative;
-  display: none;
-  width: 7.5rem;
-  height: 6rem;
-  overflow: hidden;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: rgb(var(--panel2));
+  box-shadow: none;
 }
 
 :root[data-gui="console"] .now-desk-type {
@@ -1145,16 +1134,6 @@ html[data-gui="console"] {
 
   :root[data-gui="console"] .now-desk-feature {
     padding: 2rem;
-  }
-}
-
-@media (min-width: 640px) {
-  :root[data-gui="console"] .now-desk-row-with-image {
-    grid-template-columns: 3rem minmax(0, 1fr) 7.5rem 1rem;
-  }
-
-  :root[data-gui="console"] .now-desk-row-image {
-    display: block;
   }
 }
 

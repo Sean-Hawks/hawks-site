@@ -82,7 +82,29 @@ status: draft
 - `desc` 是列表與分享時使用的摘要，建議用一兩句話說明重點。
 - `slug` 決定網址，例如 `/blog/my-learning-notes/`。省略時會由檔名轉換；中文檔名建議明確填寫不重複的英文 `slug`，發布後保持固定。
 - `tags` 用於搜尋與標籤索引，可依文章主題填寫。
-- 寫完後將 `status: draft` 改成 `status: published`。
+
+| Blog 文章狀態 | 直接開啟網址 | 首頁、列表、搜尋、RSS、網站地圖 |
+| --- | --- | --- |
+| 公開 `status: published`（預設） | 可以 | 顯示 |
+| 不公開 `status: unlisted` | 可以 | 隱藏 |
+| 私人 `status: private` 或草稿 `status: draft` | 不產生網頁 | 隱藏 |
+
+不公開文章的網址仍是 `/blog/<slug>/`，頁面會加上 `noindex`。任何取得連結的人都能閱讀和轉傳。這個儲存庫是公開的，包含私人文章的原始檔，請勿提交機密資料。
+
+#### 系列文章
+
+建立系列時，把 [`series-template.md`](content/templates/series-template.md) 複製到 `content/series/`，用小寫英文字母、數字或連字號命名，例如 `special-admissions.md`。系列名稱 `title` 和簡介 `desc` 都在這份檔案維護，檔名就是系列網址的識別碼。
+
+各篇可以從 [`series-post-template.md`](content/templates/series-post-template.md) 建立，也可以在既有文章的 frontmatter 加上：
+
+```yaml
+series: special-admissions
+seriesOrder: 2
+```
+
+`series` 要與系列檔名一致（省略 `.md`）。每篇文章各有自己的文章 `slug`；`seriesOrder` 用正整數排定閱讀順序，調整篇序時只要改這個數字。系列目錄與文章內的篇次都依已發布的文章更新。上例的預覽路徑是 `/blog/series/special-admissions/`。
+
+整個系列的可閱讀文章都設成 `unlisted` 時，系列目錄也只能透過連結開啟，文章間保留前後篇導覽。系列中只要有公開文章，目錄和導覽就只列出公開篇目。請留意正文中手動加入的連結仍然可見。
 
 ### Talk：短近況與隨手記
 

@@ -14,7 +14,7 @@ export type FeedItem = {
   category: string;
 };
 const publicStatus = (value?: string) =>
-  !["draft", "private"].includes(value?.trim().toLowerCase() ?? "");
+  !["draft", "private", "unlisted"].includes(value?.trim().toLowerCase() ?? "");
 export function buildFeedItems(
   posts: Post[],
   talks: Talk[],

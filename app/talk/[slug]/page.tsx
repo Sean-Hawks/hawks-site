@@ -95,7 +95,7 @@ export default async function TalkDetailPage({ params }: PageProps) {
       <Header />
 
       <div className="w-full px-4 sm:px-3">
-        <main id="main-content" tabIndex={-1} className={`mx-auto grid grid-cols-1 gap-10 py-8 ${toc.length >= 2 ? "max-w-6xl lg:grid-cols-[240px_minmax(0,1fr)]" : "max-w-[860px]"}`}>
+        <main id="main-content" tabIndex={-1} className={`mx-auto grid grid-cols-1 gap-10 py-8 ${toc.length >= 2 ? "article-layout lg:grid-cols-[240px_minmax(0,1fr)]" : "article-layout article-layout--narrow"}`}>
           <ArticleSidebar headings={toc} />
           <div className="min-w-0">
             <Link
@@ -181,7 +181,7 @@ export default async function TalkDetailPage({ params }: PageProps) {
               </header>
 
               <div className="p-6 sm:p-10">
-                <div className="mx-auto max-w-[760px]">
+                <div className="article-measure mx-auto">
                   <ArticleContents headings={toc} />
                   <MarkdownContent content={content} />
                 </div>

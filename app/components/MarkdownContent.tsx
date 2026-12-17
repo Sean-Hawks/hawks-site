@@ -3,11 +3,12 @@ import { optimizedSrc, optimizedSrcSet } from "../lib/image-loader";
 import fs from "fs";
 import path from "path";
 import React from "react";
+import AdmissionPortfolios from "./AdmissionPortfolios";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkDirective from "remark-directive";
-import { visit } from "unist-util-visit";
+import { SKIP, visit } from "unist-util-visit";
 import type { Plugin } from "unified";
 import CopyButton from "./CopyButton";
 import ArticleImages from "./ArticleImages";
@@ -49,6 +50,7 @@ function imageOnlyParagraph(node: unknown): { src: string; alt: string; title: s
 type Directiveish = {
   type: string;
   name?: string;
+  attributes?: Record<string, string>;
   data?: {
     hName?: string;
     hProperties?: Record<string, unknown>;
@@ -59,10 +61,115 @@ function isDirectiveish(node: unknown): node is Directiveish {
   return typeof node === "object" && node !== null && "type" in node;
 }
 
+type MdNode = Directiveish & { value?: string; children?: MdNode[] };
+
+function mdText(node: MdNode): string {
+  if (typeof node.value === "string") return node.value;
+  return (node.children ?? []).map(mdText).join("");
+}
+
+// 逐字稿講者後面接的分隔：全形冒號、半形冒號或全形空格。
+const SPEAKER_SEPARATOR = /^\s*[：:　]\s*/;
+// 整段被〔…〕或（…）包住的段落，視為作者補充的註記，而不是對話。
+const TRANSCRIPT_NOTE = /^\s*(?:〔[^]*〕|（[^]*）)\s*$/;
+
+// 把逐字稿裡的段落分成三種：講者發言、同一講者的接續段落、作者註記，
+// 各自加上 class，讓 CSS 排成「左欄講者、右欄內容」的對話版面。
+function decorateTranscript(children: MdNode[]) {
+  let lastRole: "self" | "other" | null = null;
+
+  for (const child of children) {
+    if (child.type === "heading") {
+      lastRole = null;
+      continue;
+    }
+    if (child.type !== "paragraph" || child.data?.hName === "summary") continue;
+
+    const parts = child.children ?? [];
+    const data = (child.data ??= {});
+
+    if (TRANSCRIPT_NOTE.test(mdText(child))) {
+      // 拿掉外層括號，括號的意思改由樣式表達。
+      const first = parts[0];
+      const last = parts[parts.length - 1];
+      if (first?.type === "text" && typeof first.value === "string") {
+        first.value = first.value.replace(/^\s*[〔（]/, "");
+      }
+      if (last?.type === "text" && typeof last.value === "string") {
+        last.value = last.value.replace(/[〕）]\s*$/, "");
+      }
+      data.hProperties = { className: ["transcript-note"] };
+      continue;
+    }
+
+    const [first, second] = parts;
+    const isSpeakerLine =
+      first?.type === "strong" &&
+      second?.type === "text" &&
+      typeof second.value === "string" &&
+      SPEAKER_SEPARATOR.test(second.value);
+
+    if (isSpeakerLine) {
+      const speaker = mdText(first).trim();
+      lastRole = speaker === "Hawks" ? "self" : "other";
+      second.value = (second.value as string).replace(SPEAKER_SEPARATOR, "");
+      first.data = {
+        hName: "span",
+        hProperties: { className: ["transcript-speaker"] },
+      };
+      child.children = [
+        first,
+        {
+          type: "transcriptText",
+          data: { hName: "span", hProperties: { className: ["transcript-text"] } },
+          children: parts.slice(1),
+        },
+      ];
+      data.hProperties = { className: ["transcript-line", `transcript-${lastRole}`] };
+      continue;
+    }
+
+    if (lastRole) {
+      child.children = [
+        {
+          type: "transcriptText",
+          data: { hName: "span", hProperties: { className: ["transcript-text"] } },
+          children: parts,
+        },
+      ];
+      data.hProperties = {
+        className: ["transcript-line", "transcript-cont", `transcript-${lastRole}`],
+      };
+    }
+  }
+}
+
 const remarkAdmonitions: Plugin = () => {
   return (tree) => {
-    visit(tree, (node: unknown) => {
+    visit(tree, (node: unknown, index: number | undefined, parent: unknown) => {
       if (!isDirectiveish(node)) return;
+
+      // remark-directive 會把「2:40」「00:00」的「:40」當成 text directive 吃掉；
+      // 名稱以數字開頭的一律還原成原本的文字，讓時間、時間碼正常顯示。
+      if (
+        node.type === "textDirective" &&
+        /^\d/.test(node.name ?? "") &&
+        typeof index === "number" &&
+        parent &&
+        typeof parent === "object" &&
+        Array.isArray((parent as { children?: unknown }).children)
+      ) {
+        const siblings = (parent as { children: unknown[] }).children;
+        const label = (node as { children?: unknown[] }).children ?? [];
+        siblings.splice(
+          index,
+          1,
+          { type: "text", value: `:${node.name}${label.length ? "[" : ""}` },
+          ...label,
+          ...(label.length ? [{ type: "text", value: "]" }] : []),
+        );
+        return SKIP;
+      }
 
       if (
         node.type !== "containerDirective" &&
@@ -73,12 +180,78 @@ const remarkAdmonitions: Plugin = () => {
       }
 
       const data = (node.data ??= {});
+
+      if (node.type === "leafDirective" && node.name === "attribution") {
+        data.hName = "footer";
+        data.hProperties = { className: ["quote-attribution"] };
+        return;
+      }
+
+      if (node.type === "textDirective" && node.name === "enrolled") {
+        data.hName = "mark";
+        data.hProperties = { className: ["article-enrolled"] };
+        return;
+      }
+
+      if (node.type === "containerDirective" && node.name === "admissions") {
+        data.hName = "div";
+        data.hProperties = { className: ["article-resources", "article-admissions"] };
+        return;
+      }
+
+      if (node.type === "containerDirective" && node.name === "admission-results") {
+        data.hName = "div";
+        data.hProperties = { className: ["admission-results"] };
+        // 窄螢幕把成績移到系組下方，欄名沿用 Markdown 表頭。
+        const table = (node as MdNode).children?.find(child => child.type === "table");
+        const [header, ...rows] = table?.children ?? [];
+        const labels = header?.children?.map(mdText) ?? [];
+        for (const row of rows) {
+          row.children?.forEach((cell, i) => {
+            if (i < 2 || !labels[i]) return;
+            const cellData = (cell.data ??= {});
+            cellData.hProperties = { ...cellData.hProperties, "data-label": labels[i] };
+          });
+        }
+        return;
+      }
+
+      if (node.type === "leafDirective" && node.name === "portfolios") {
+        data.hName = "section";
+        data.hProperties = { className: ["article-portfolios"], "data-groups": node.attributes?.groups };
+        return;
+      }
+
+      // :::transcript[標題] → 可收合的 <details>，標題變成 <summary>，適合放很長的逐字稿。
+      if (node.type === "containerDirective" && node.name === "transcript") {
+        data.hName = "details";
+        data.hProperties = {
+          ...(data.hProperties ?? {}),
+          className: ["article-transcript"],
+        };
+        const children = (node as { children?: Directiveish[] }).children ?? [];
+        const label = children[0] as (Directiveish & { data?: { directiveLabel?: boolean } }) | undefined;
+        if (label?.type === "paragraph" && label.data?.directiveLabel) {
+          label.data.hName = "summary";
+        } else {
+          children.unshift({
+            type: "paragraph",
+            data: { hName: "summary" },
+            children: [{ type: "text", value: "展開逐字稿" }],
+          } as Directiveish);
+        }
+        decorateTranscript(children as MdNode[]);
+        return;
+      }
+
       const tagName = node.type === "textDirective" ? "span" : "div";
 
       data.hName = tagName;
       data.hProperties = {
         ...(data.hProperties ?? {}),
-        className: ["admonition", `admonition-${node.name ?? "note"}`],
+        className: node.type === "containerDirective" && node.name === "resources"
+          ? ["article-resources"]
+          : ["admonition", `admonition-${node.name ?? "note"}`],
       };
     });
   };
@@ -252,6 +425,14 @@ export default function MarkdownContent({
       </h4>
     ),
 
+    section: ({ node, className, ...props }) => {
+      const groups = node?.properties["data-groups"];
+      if (className === "article-portfolios" && typeof groups === "string") {
+        return <AdmissionPortfolios groups={groups} />;
+      }
+      return <section className={className} {...props} />;
+    },
+
     // 避免 p 內塞進 block element（admonition/pre 等）造成 DOM repair
     p: ({ node, children, ...props }: React.ComponentPropsWithoutRef<"p"> & { node?: unknown }) => {
       // 所有文章與近況的連續照片均使用四格相簿。
@@ -274,19 +455,19 @@ export default function MarkdownContent({
     },
 
     ul: (props) => (
-      <ul className="list-disc list-inside my-6 space-y-2 text-[rgb(var(--muted))] marker:text-[rgb(var(--accent))]" {...props} />
+      <ul className="list-disc list-outside my-6 ps-7 space-y-2 text-[rgb(var(--muted))] marker:text-[rgb(var(--accent))]" {...props} />
     ),
     ol: (props) => (
-      <ol className="list-decimal list-inside my-6 space-y-2 text-[rgb(var(--muted))] marker:text-[rgb(var(--accent))]" {...props} />
+      <ol className="list-decimal list-outside my-6 ps-7 space-y-2 text-[rgb(var(--muted))] marker:text-[rgb(var(--accent))]" {...props} />
     ),
-    li: (props) => <li className="ml-4 pl-1" {...props} />,
+    li: (props) => <li className="ps-1" {...props} />,
     a: ({ href, ...props }) => {
-      const isExternal = typeof href === "string" && /^https?:\/\//.test(href);
+      const newTab = typeof href === "string" && /^https?:\/\//.test(href);
       return (
         <a
           href={href}
-          target={isExternal ? "_blank" : undefined}
-          rel={isExternal ? "noopener noreferrer" : undefined}
+          target={newTab ? "_blank" : undefined}
+          rel={newTab ? "noopener noreferrer" : undefined}
           className="text-[rgb(var(--accent))] font-medium no-underline hover:underline decoration-2 underline-offset-2 transition-all hover:opacity-75"
           {...props}
         />
@@ -347,17 +528,18 @@ export default function MarkdownContent({
       );
     },
 
-    table: (props) => (
-      <div className="overflow-x-auto my-6">
-        <table className="w-full text-left border-collapse" {...props} />
-      </div>
-    ),
-    th: (props) => (
-      <th className="border-b border-[rgb(var(--line)/0.14)] pb-2 pt-2 font-bold text-[rgb(var(--text))]" {...props} />
-    ),
-    td: (props) => (
-      <td className="border-b border-[rgb(var(--line)/0.09)] py-2 text-[rgb(var(--muted))]" {...props} />
-    ),
+    table: ({ node, ...props }) => {
+      void node;
+      return (
+        <div className="article-table-scroll overflow-x-auto" tabIndex={0}>
+          <table className="article-table" {...props} />
+        </div>
+      );
+    },
+    th: ({ node, ...props }) => {
+      void node;
+      return <th scope="col" {...props} />;
+    },
   };
 
   return (

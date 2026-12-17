@@ -12,7 +12,7 @@ function loadComponent(name, from = new URL('../app/components/', import.meta.ur
   const url = ['.tsx', '.ts'].map(ext => new URL(base.href + ext)).find(candidate => fs.existsSync(candidate));
   const compiled = ts.transpileModule(fs.readFileSync(url, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const exports = {}, require = createRequire(url);
-  vm.runInNewContext(compiled, { exports, process, require: id => id === 'lucide-react' ? new Proxy({}, { get: () => () => React.createElement('svg') }) : id.startsWith('.') ? loadComponent(id, url) : require(id) });
+  vm.runInNewContext(compiled, { exports, process, require: id => id === 'lucide-react' ? new Proxy({}, { get: () => () => React.createElement('svg') }) : id.startsWith('.') && !id.endsWith('.json') ? loadComponent(id, url) : require(id) });
   return exports;
 }
 const MarkdownContent = loadComponent('MarkdownContent').default;
@@ -52,3 +52,36 @@ for (const variant of ['default', 'talk', 'libraryReview']) {
     assert.ok(html.indexOf('中間文字') < html.indexOf('/images/7.webp'));
   });
 }
+
+
+test('admission results reuse score headings on mobile and keep empty scores empty', () => {
+  const content = [
+    ':::admission-results',
+    '| 系組 | 結果 | 初試／門檻 | 複試 | 總分 |',
+    '|---|---|---|---|---|',
+    '| [校系](/blog/example/) | 初試未通過 | **81** / 88 | | |',
+    ':::',
+  ].join('\n');
+  const html = renderToStaticMarkup(React.createElement(MarkdownContent, { content }));
+  assert.match(html, /class="admission-results"/);
+  assert.match(html, /<td><a href="\/blog\/example\/"/);
+  assert.match(html, /<td>初試未通過<\/td>/);
+  assert.match(html, /<td data-label="初試／門檻"><strong>81<\/strong> \/ 88<\/td>/);
+  assert.match(html, /<td data-label="複試"><\/td><td data-label="總分"><\/td>/);
+});
+
+test('admission portfolios keep individual uploads in both the article and the overview', () => {
+  const render = groups => renderToStaticMarkup(React.createElement(MarkdownContent, {
+    content: `::portfolios{groups="${groups}"}`,
+  }));
+  const downloads = html => [...html.matchAll(/<a href="([^"]+)" download="/g)].map(m => m[1]);
+  const all = downloads(render('all'));
+  assert.equal(all.length, 40);
+  assert.equal(new Set(all).size, all.length);
+  const nycu = downloads(render('nycu-cs-604,nycu-cs-605'));
+  assert.deepEqual(nycu, all.filter(file => file.includes('/nycu-cs-')));
+  assert.equal(nycu.length, 26);
+  assert.ok(nycu[2].endsWith('/01-hipac.pdf'));
+  assert.ok(nycu[15].endsWith('/01-ais3.pdf'));
+  assert.equal(downloads(render('ntnu-csie')).length, 1);
+});
