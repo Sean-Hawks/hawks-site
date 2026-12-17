@@ -60,7 +60,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       images: [image],
     },
-    icons: [{ rel: "icon", url: "/avatar.jpg" }],
   };
 }
 
