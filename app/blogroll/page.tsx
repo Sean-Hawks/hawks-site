@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { ArrowUpRight, BookMarked, Users } from "lucide-react";
 import Header from "../components/Header";
 import SignalPageHeader from "../components/SignalPageHeader";
@@ -87,6 +88,17 @@ export default function BlogrollPage() {
                     <div className="font-bold group-hover:text-[rgb(var(--accent))]">{site.name}</div>
                     <div className="mt-0.5 truncate font-mono text-xs text-[rgb(var(--muted))]">{hostOf(site.href)}</div>
                   </div>
+                  {site.avatar && (
+                    <Image
+                      src={site.avatar}
+                      alt={site.name}
+                      aria-hidden="true"
+                      width={88}
+                      height={31}
+                      unoptimized
+                      className="ml-auto shrink-0"
+                    />
+                  )}
                   <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[rgb(var(--muted))]" />
                 </a>
               </li>

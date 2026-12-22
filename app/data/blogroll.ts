@@ -7,6 +7,7 @@ export type RecommendedBlog = {
 export type FriendSite = {
   name: string;
   href: string;
+  avatar?: string;
 };
 
 // 推薦好文：常逛、值得推薦的個人部落格
@@ -56,4 +57,5 @@ export const friendSites: FriendSite[] = [
   { name: "Eric's Blog", href: "https://blog.ichika.tw/" },
   { name: "Frank", href: "https://frk.tw/" },
   { name: "原阿", href: "https://github-io-sigma-ten.vercel.app/" },
+  { name: "CC", href: "https://cc00100.org/", avatar: "https://cc00100.org/88x31.svg" },
 ];
