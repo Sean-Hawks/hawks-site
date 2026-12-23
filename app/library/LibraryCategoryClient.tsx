@@ -266,16 +266,16 @@ function LibraryCard({ item }: { item: LibraryItem }) {
   const StatusIcon = status.Icon;
   const isCase = item.image.fit === "case";
   const imageBlock = (
-    <div className={`group relative block overflow-hidden bg-[rgb(var(--line)/0.05)] sm:h-full sm:min-h-[300px] ${isCase ? "aspect-[3/4] sm:aspect-auto" : "h-72"}`}>
+    <div className={`group relative block overflow-hidden bg-[rgb(var(--line)/0.05)] sm:h-full sm:min-h-[300px] ${isCase ? "aspect-[2/3] sm:aspect-auto" : "h-72"}`}>
       {isCase ? (
         // Keep the printed artwork inside the viewport and the plastic case outside it.
-        <div className={`absolute inset-0 overflow-hidden ${item.image.credit ? "bottom-10" : ""}`}>
+        <div className={`absolute inset-x-0 top-0 overflow-hidden ${item.image.credit ? "bottom-10" : "bottom-0"}`}>
           <Image
             src={item.image.src}
             alt={item.image.alt}
             fill
             sizes="(min-width: 640px) 230px, 125vw"
-            className="object-cover -translate-x-[2%] -translate-y-[8%] scale-[1.24]"
+            className="object-cover object-[50%_40%] -translate-x-[3.5%] -translate-y-[8%] scale-[1.24]"
           />
         </div>
       ) : item.image.src ? (
