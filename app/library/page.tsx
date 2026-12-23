@@ -459,6 +459,13 @@ export default function LibraryPage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
+                href="/stats/"
+                className="inline-flex items-center gap-2 rounded-full border border-[rgb(var(--line)/0.10)] px-4 py-2 text-sm font-medium hover:text-[rgb(var(--accent))]"
+              >
+                <Disc3 className="h-4 w-4" />
+                聽歌與遊戲紀錄
+              </Link>
+              <Link
                 href="#watching"
                 className="inline-flex items-center gap-2 rounded-full border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--line)/0.04)] px-4 py-2 text-sm font-medium text-[rgb(var(--muted))] transition-colors hover:text-[rgb(var(--text))]"
               >

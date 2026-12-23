@@ -54,3 +54,7 @@ next-env.d.ts
 
 # Python verification cache
 __pycache__/
+
+# Local activity imports and generated snapshot
+/.activity/
+/stats-worker/.wrangler/

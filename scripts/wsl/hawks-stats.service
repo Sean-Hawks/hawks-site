@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync Hawks listening and gaming activity
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/apps/hawks-stats
+ExecStart=%h/.local/opt/hawks-agent-node/bin/node --env-file=.env.stats scripts/wsl/update.mjs
+UMask=0077
+NoNewPrivileges=true
+TimeoutStartSec=100
