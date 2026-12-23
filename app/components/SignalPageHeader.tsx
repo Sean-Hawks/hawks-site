@@ -1,6 +1,8 @@
+import TypeTitle from "./TypeTitle";
 import type { ReactNode } from "react";
 
 type SignalPageHeaderProps = {
+  name: string;
   title: string;
   description: string;
   statLabel?: string;
@@ -9,6 +11,7 @@ type SignalPageHeaderProps = {
 };
 
 export default function SignalPageHeader({
+  name,
   title,
   description,
   statLabel,
@@ -21,15 +24,11 @@ export default function SignalPageHeader({
         <span>{title}</span>
         <span>內容總覽</span>
       </div>
-      <div
-        className={
-          statValue === undefined
-            ? undefined
-            : "grid sm:grid-cols-[minmax(0,1fr)_10rem]"
-        }
-      >
+      <div className={statValue === undefined ? undefined : "grid sm:grid-cols-[minmax(0,1fr)_10rem]"}>
         <div className="p-5 sm:p-7">
-          <h1 className="site-page-title signal-page-title font-serif text-4xl font-bold leading-[0.94] tracking-[-0.045em] sm:text-6xl">{title}</h1>
+          <h1 className="site-page-title signal-page-title font-serif text-4xl font-bold leading-[0.94] tracking-[-0.045em] sm:text-6xl">
+            <TypeTitle name={name} text={title} />
+          </h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-[rgb(var(--muted))] sm:text-base sm:leading-8">
             {description}
           </p>

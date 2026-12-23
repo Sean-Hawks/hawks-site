@@ -9,9 +9,12 @@ import { Post, Talk } from "../types";
 import type { LibraryItem } from "../data/library";
 import ThemeStyles from "./ThemeStyles";
 import Comments from "./Comments";
+import DailyPrint, { ReturnToPrint, usePrintDay } from "./DailyPrint";
+import type { JournalDay } from "../types/journal";
 import ImdbRating from "../library/ImdbRating";
 
 interface HomeClientProps {
+  journal: JournalDay[];
   posts: Post[];
   talks: Talk[];
   libraryItems: LibraryItem[];
@@ -43,13 +46,13 @@ function formatDate(date: string) {
   return date.replaceAll("-", ".");
 }
 
-function libraryHref(item: LibraryItem) {
+export function libraryHref(item: LibraryItem) {
   return item.hasReview || item.recommendedWorks.length > 0
     ? `/library/${item.category}/${item.slug}`
     : `/library/${item.category}`;
 }
 
-function featuredLibraryItems(items: LibraryItem[]) {
+export function featuredLibraryItems(items: LibraryItem[]) {
   const featured = items.filter((item) => item.featured);
 
   return [...(featured.length > 0 ? featured : items)]
@@ -92,7 +95,7 @@ function resolveContentImage(src: string, banner: string | undefined) {
   return `${bannerDirectory}/${src.slice("/images/".length)}`;
 }
 
-function collectHeroSlides(
+export function collectHeroSlides(
   posts: Post[],
   talks: Talk[]
 ) {
@@ -188,7 +191,9 @@ function SectionTitle({
   );
 }
 
-export default function ClassicHome({ posts, talks, libraryItems }: HomeClientProps) {
+export default function ClassicHome({ posts, talks, libraryItems, journal }: HomeClientProps) {
+  const {photos}=usePrintDay(journal);
+  const hasPrint=journal.length>0 && !photos;
   const featuredPosts = posts.slice(0, 3);
   const libraryPicks = featuredLibraryItems(libraryItems);
   const timelinePicks = sortResumeItemsByDate(resumeItems).slice(0, 4);
@@ -202,7 +207,7 @@ export default function ClassicHome({ posts, talks, libraryItems }: HomeClientPr
   const [isPlaying, setIsPlaying] = React.useState(true);
 
   React.useEffect(() => {
-    if (!isHeroPlaying || heroSlides.length < 2) return;
+    if (hasPrint || !isHeroPlaying || heroSlides.length < 2) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const timer = window.setInterval(() => {
@@ -210,7 +215,7 @@ export default function ClassicHome({ posts, talks, libraryItems }: HomeClientPr
     }, 4600);
 
     return () => window.clearInterval(timer);
-  }, [heroSlides.length, isHeroPlaying]);
+  }, [heroSlides.length, isHeroPlaying, hasPrint]);
 
   React.useEffect(() => {
     if (!isPlaying || featuredPosts.length < 2) return;
@@ -325,8 +330,9 @@ export default function ClassicHome({ posts, talks, libraryItems }: HomeClientPr
                 </p>
               </div>
 
-              {currentHero && (
+              {hasPrint ? <DailyPrint days={journal} canSwitch={!!currentHero}/> : currentHero && (
                 <figure className="home-hero-photo group relative min-h-[310px] overflow-hidden border-t border-[rgb(var(--line)/0.14)] sm:min-h-[390px] xl:border-l xl:border-t-0">
+                  {journal.length>0 && <ReturnToPrint days={journal}/>}
                   <Link
                     href={currentHero.href}
                     aria-label={`前往圖片來源：${currentHero.label}`}

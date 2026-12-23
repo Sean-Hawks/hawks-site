@@ -39,7 +39,7 @@ export default function ContactPage() {
       <div className="w-full px-4 sm:px-3">
         <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl py-10 sm:py-14">
           <SignalPageHeader
-
+            name="Contact"
             title="聯絡我"
             description="有任何問題或合作邀約，歡迎透過以下方式聯繫我。"
             statLabel="聯絡方式"

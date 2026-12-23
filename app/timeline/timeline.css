@@ -96,7 +96,7 @@
   text-decoration: underline 2px var(--timeline-accent);
   text-underline-offset: 0.16em;
 }
-.timeline-year-heading span, .timeline-list-empty { color: rgb(var(--muted)); font-size: 0.75rem; }
+.timeline-year-heading > span, .timeline-list-empty { color: rgb(var(--muted)); font-size: 0.75rem; }
 .timeline-list-empty { margin-top: 1.25rem; }
 
 .timeline-month {

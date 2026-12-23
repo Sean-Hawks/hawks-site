@@ -1,20 +1,17 @@
-import { optimizedSrc, optimizedSrcSet } from "../../lib/image-loader";
+import ArticleReader from "../../components/ArticleReader";
 import Link from "next/link";
-import { ArrowLeft, FileText, Mic2 } from "lucide-react";
+import { ArrowLeft, Mic2 } from "lucide-react";
 import { getRoutablePosts, getPostBySlug, getPostSeriesBySlug, isUnlisted, tagToSlug } from "../../lib/posts";
 import { getSortedTalksData } from "../../lib/talks";
 import ThemeStyles from "../../components/ThemeStyles";
 import Header from "../../components/Header";
 import MarkdownContent from "../../components/MarkdownContent";
-import ArticleContents, { ArticleSidebar } from "../../components/ArticleContents";
 import { getArticleHeadings } from "../../lib/headings";
 import Comments from "../../components/Comments";
 import type { Metadata } from "next";
-import ArticleActions from "../../components/ArticleActions";
 import { excerpt, stripMarkdown } from "../../lib/content";
 import { getRelatedTalksForPost } from "../../lib/related";
 import SeriesReadingNav from "../SeriesReadingNav";
-import BannerCover from "../../components/BannerCover";
 
 export async function generateStaticParams() {
   const posts = getRoutablePosts();
@@ -109,82 +106,32 @@ export default async function PostPage({ params }: PageProps) {
       <Header />
 
       <div className="w-full px-4 sm:px-3">
-        <main id="main-content" tabIndex={-1} className={`mx-auto grid grid-cols-1 gap-10 py-8 ${toc.length >= 2 ? "article-layout lg:grid-cols-[240px_minmax(0,1fr)]" : "article-layout article-layout--narrow"}`}>
-          <ArticleSidebar headings={toc} />
-
-          <div className="min-w-0">
-            <Link
-              href="/blog"
-              className="group inline-flex items-center gap-2 text-sm text-[rgb(var(--muted))] hover:text-[rgb(var(--accent))] transition-colors mb-6"
-            >
-              <div className="grid h-8 w-8 place-items-center rounded-lg border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--line)/0.04)] group-hover:bg-[rgb(var(--accent)/0.10)] transition-colors">
-                <ArrowLeft className="h-4 w-4" />
-              </div>
-              <span>回到列表</span>
-            </Link>
-
-            <article data-print-article className="overflow-hidden rounded-2xl border border-[rgb(var(--accent)/0.16)] bg-[rgb(var(--panel)/0.90)] shadow-[0_24px_80px_rgba(90,76,55,0.16)]">
-              <div className="reading-header border-b border-[rgb(var(--accent)/0.12)] bg-gradient-to-br from-[rgb(var(--panel2)/0.92)] via-[rgb(var(--panel)/0.72)] to-[rgb(var(--accent)/0.06)] p-6 sm:p-10">
-                {post.banner && (
-                  <div className="relative -mx-6 -mt-6 mb-8 sm:-mx-10 sm:-mt-10 border-b border-[rgb(var(--line)/0.10)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={optimizedSrc(post.banner, 960)}
-                      srcSet={optimizedSrcSet(post.banner)}
-                      sizes="(min-width: 800px) 780px, 100vw"
-                      decoding="async"
-                      alt={post.bannerCaption ? "" : post.title}
-                      style={{ objectPosition: post.bannerPosition }}
-                      className="aspect-[16/9] w-full object-cover sm:aspect-[16/7]"
-                    />
-                    {post.bannerCaption && <BannerCover caption={post.bannerCaption} />}
-                  </div>
-                )}
-
-                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[rgb(var(--accent)/0.24)] bg-[rgb(var(--accent)/0.12)] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-[rgb(var(--accent))]">
-                  <FileText className="h-3.5 w-3.5" />
-                  Blog
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {post.tags.map((tag) => unlisted ? (
-                    <span key={tag} className="text-xs font-medium text-[rgb(var(--muted))]">{tag}</span>
-                  ) : (
-                    <Link
-                      key={tag}
-                      href={`/blog/tag/${tagToSlug(tag)}`}
-                      className="text-xs font-medium px-2.5 py-1 rounded-md bg-[rgb(var(--accent)/0.10)] text-[rgb(var(--accent))] transition-colors hover:bg-[rgb(var(--accent)/0.16)]"
-                    >
-                      {tag}
-                    </Link>
-                  ))}
-                </div>
-                
-                <h1 className="site-page-title font-serif text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text))] sm:text-4xl">
-                  {post.title}
-                </h1>
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[rgb(var(--muted))]">
-                  <time className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--muted))] opacity-50"></span>
-                    {post.date}
-                  </time>
-                  <span>{readingMinutes} min read</span>
-                </div>
-                {series && <SeriesReadingNav series={series} currentIndex={postIndex} />}
-              </div>
-
-              <div className="p-6 sm:p-10">
-                <div className="article-measure mx-auto">
-                  <ArticleContents headings={toc} />
-                  <MarkdownContent
-                    content={post.content}
-                    className={series?.slug === "special-admissions" ? "admissions-prose" : undefined}
-                    assetBasePath={`/images/posts/${post.slug}`}
-                  />
-                </div>
-              </div>
-              <ArticleActions id={unlisted ? undefined : `post:${post.slug}`} title={post.title} date={post.date} path={`/blog/${post.slug}/`} />
-            </article>
+        <main id="main-content" tabIndex={-1} className="reader-page blog-reader mx-auto py-8">
+          <ArticleReader
+            archive="blog"
+            path={`/blog/${post.slug}/`}
+            id={unlisted ? undefined : `post:${post.slug}`}
+            title={post.title}
+            date={post.date}
+            minutes={readingMinutes}
+            banner={post.banner}
+            bannerPosition={post.bannerPosition}
+            bannerCaption={post.bannerCaption}
+            headings={toc}
+            tags={post.tags.length ? post.tags.map(tag => unlisted ? (
+              <span key={tag}>{tag}</span>
+            ) : (
+              <Link key={tag} href={`/blog/tag/${tagToSlug(tag)}/`}>{tag}</Link>
+            )) : null}
+            extra={series && <SeriesReadingNav series={series} currentIndex={postIndex} />}
+          >
+            <MarkdownContent
+              content={post.content}
+              className={series?.slug === "special-admissions" ? "admissions-prose" : undefined}
+              assetBasePath={`/images/posts/${post.slug}`}
+            />
+          </ArticleReader>
+          <div className="reader-after">
 
             {(series || previousPost || nextPost) && (
               <nav aria-label={series ? "系列文章導覽" : "文章導覽"} className="mt-6 grid gap-3 sm:grid-cols-2">

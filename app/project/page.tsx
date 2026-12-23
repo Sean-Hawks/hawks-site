@@ -27,14 +27,14 @@ export default function ProjectPage() {
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10 sm:px-3">
         <SignalPageHeader
-
+          name="Projects"
           title="專案"
           description="放一些正在做、做過，或之後想慢慢補完的東西。"
           statLabel="專案數量"
           statValue={projects.length}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div id="recent" className="grid scroll-mt-28 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <a
               key={project.title}

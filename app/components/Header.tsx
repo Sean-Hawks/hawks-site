@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  CalendarDays,
   Bookmark,
   BookOpen,
   ChevronDown,
@@ -20,6 +21,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { OpenCommands } from "../impressions/SiteFrame";
 import { usePathname } from "next/navigation";
 import { CONSOLE_COMMAND_EVENT } from "../lib/console-commands";
 import {
@@ -33,11 +35,13 @@ import {
 
 const mainLinks = [
   { label: "總覽", detail: "最新動態", href: "/" },
+  { label: "日常", detail: "最近的音樂、遊戲與近況", href: "/now/" },
   { label: "文章", detail: "文章與近況", href: "/blog/" },
   { label: "收藏", detail: "收藏與評論", href: "/library/" },
   { label: "專案", detail: "程式與作品", href: "/project/" },
 ];
 const classicLinks = [
+  { label: "Now", detail: "最近的我", href: "/now/" },
   { label: "Blog", detail: "文章與近況", href: "/blog/" },
   { label: "Library", detail: "收藏與評論", href: "/library/" },
   { label: "Project", detail: "程式與作品", href: "/project/" },
@@ -50,6 +54,7 @@ const readingLinks = [
 ];
 const railLinks = [
   { label: "總覽", href: "/", icon: Home },
+  { label: "日常", href: "/now/", icon: CalendarDays },
   { label: "文章", href: "/blog/", icon: BookOpen },
   { label: "收藏", href: "/library/", icon: Library },
   { label: "專案", href: "/project/", icon: Code2 },
@@ -61,6 +66,7 @@ const aboutLinks = [
 ];
 
 export default function Header() {
+  const command = React.useContext(OpenCommands);
   const pathname = usePathname();
   const gui = React.useSyncExternalStore(subscribeAppearance, guiSnapshot, () => "classic");
   const theme = React.useSyncExternalStore(subscribeAppearance, themeSnapshot, () => "light");
@@ -71,7 +77,7 @@ export default function Header() {
   }), []);
   const themeLabel = theme === "dark" ? "切換到淺色模式" : "切換到深色模式";
   const ThemeIcon = theme === "dark" ? Sun : Moon;
-  const contentLinks = gui === "console" ? mainLinks : classicLinks;
+  const contentLinks = gui === "console" ? mainLinks : command ? [...classicLinks,{label:"Timeline",href:"/timeline/",detail:"經歷時間軸"}] : classicLinks;
   const headerRef = React.useRef<HTMLElement>(null);
   const desktopNavRef = React.useRef<HTMLElement>(null);
   const panelRef = React.useRef<HTMLElement>(null);
@@ -219,7 +225,7 @@ export default function Header() {
             onClick={closeMenu}
             className="header-wordmark shrink-0 text-[rgb(var(--text))]"
           >
-            {gui === "console" ? <span>hawks.tw</span> : <><span>HAWKS</span><span className="header-wordmark-outline">.TW</span></>}
+            {command || gui === "console" ? <span>hawks.tw</span> : <><span>HAWKS</span><span className="header-wordmark-outline">.TW</span></>}
           </Link>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -240,18 +246,20 @@ export default function Header() {
                 </Link>
               ))}
             </nav>
+
             <Link
               href="/search/"
-              aria-label={gui === "console" ? "搜尋與快速前往" : "搜尋全站"}
-              title={gui === "console" ? "搜尋與快速前往（⌘ / Ctrl K）" : "搜尋全站"}
-              aria-haspopup={gui === "console" ? "dialog" : undefined}
-              aria-keyshortcuts={gui === "console" ? "Meta+K Control+K" : undefined}
+              aria-label={command ? "搜尋與指令列" : gui === "console" ? "搜尋與快速前往" : "搜尋全站"}
+              title={command || gui === "console" ? "搜尋與快速前往（⌘ / Ctrl K）" : "搜尋全站"}
+              aria-haspopup={command || gui === "console" ? "dialog" : undefined}
+              aria-keyshortcuts={command || gui === "console" ? "Meta+K Control+K" : undefined}
               aria-current={current("/search/")}
               onClick={(event) => {
                 closeMenu();
-                if (gui === "console" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                if ((command || gui === "console") && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                   event.preventDefault();
-                  window.dispatchEvent(new Event(CONSOLE_COMMAND_EVENT));
+                  if (command) command();
+                  else window.dispatchEvent(new Event(CONSOLE_COMMAND_EVENT));
                 }
               }}
               className="header-icon-button"

@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Comments from "./Comments";
+import DailyPrint from "./DailyPrint";
+import type { JournalDay } from "../types/journal";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { projects } from "../data/projects";
@@ -12,6 +14,7 @@ import ConsoleLibraryPanel, { type ConsoleLibraryItem } from "./ConsoleLibraryPa
 import ConsoleIdentityPlaque from "./ConsoleIdentityPlaque";
 import ConsoleContentIndex from "./ConsoleContentIndex";
 interface HomeClientProps {
+  journal: JournalDay[];
   posts: Post[];
   talks: Talk[];
   libraryItems: LibraryItem[];
@@ -32,6 +35,7 @@ function Source({ children }: { children: React.ReactNode }) {
 }
 
 export default function HomeClient({
+  journal,
   posts,
   talks,
   libraryItems,
@@ -150,6 +154,7 @@ export default function HomeClient({
           </aside>
           <div className="home-stream">
             <ConsoleContentIndex metrics={metrics} />
+            {journal.length>0 && <DailyPrint days={journal}/>}
 
             <section id="console-writing" className="home-writing" aria-labelledby="writing-title">
               <div className="panel-heading">

@@ -1,5 +1,7 @@
 "use client";
 
+import Develop from "../impressions/Develop";
+import TypeTitle from "../components/TypeTitle";
 import { useQueryParams } from "../lib/use-query-params";
 
 import React from "react";
@@ -277,25 +279,29 @@ function LibraryCard({ item }: { item: LibraryItem }) {
             sizes="(min-width: 640px) 230px, 125vw"
             className="object-cover object-[50%_40%] -translate-x-[3.5%] -translate-y-[8%] scale-[1.24]"
           />
+          <Develop />
         </div>
       ) : item.image.src ? (
-        <Image
-          src={item.image.src}
-          alt={item.image.alt}
-          fill
-          sizes="(min-width: 640px) 180px, calc(100vw - 32px)"
-          className={[
-            "transition-transform duration-300",
-            item.image.zoom
-              ? "scale-[1.34] object-cover group-hover:scale-[1.38]"
-              : item.category === "artist"
-              ? "object-cover group-hover:scale-[1.03]"
-              : item.image.fit === "contain"
-                ? "object-contain p-4 group-hover:scale-[1.03]"
-                : "object-cover group-hover:scale-[1.03]",
-          ].join(" ")}
-          referrerPolicy="no-referrer"
-        />
+        <>
+          <Image
+            src={item.image.src}
+            alt={item.image.alt}
+            fill
+            sizes="(min-width: 640px) 180px, calc(100vw - 32px)"
+            className={[
+              "transition-transform duration-300",
+              item.image.zoom
+                ? "scale-[1.34] object-cover group-hover:scale-[1.38]"
+                : item.category === "artist"
+                ? "object-cover group-hover:scale-[1.03]"
+                : item.image.fit === "contain"
+                  ? "object-contain p-4 group-hover:scale-[1.03]"
+                  : "object-cover group-hover:scale-[1.03]",
+            ].join(" ")}
+            referrerPolicy="no-referrer"
+          />
+          <Develop />
+        </>
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-3 bg-[rgb(var(--line)/0.025)] p-5 text-center">
           <div className="grid h-12 w-12 place-items-center rounded-xl border border-[rgb(var(--line)/0.10)] bg-[rgb(var(--line)/0.04)] text-[rgb(var(--accent))]">
@@ -586,7 +592,7 @@ export default function LibraryCategoryClient({
           {category.label}
         </div>
         <h1 className="site-page-title font-serif text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
-          {category.title}
+          <TypeTitle name={category.label} text={category.title}/>
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-8 text-[rgb(var(--muted))]">
           {category.description}

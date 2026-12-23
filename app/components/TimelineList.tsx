@@ -1,6 +1,9 @@
 "use client";
 
+import InkTitle from "../impressions/InkTitle";
+import Develop from "../impressions/Develop";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQueryParams } from "../lib/use-query-params";
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import {
@@ -66,6 +69,7 @@ function TimelineEntry({ item, cue }: { item: ResumeItem; cue: TimelineFilter | 
       {item.cover && (
         <div className="timeline-entry-photo print-hidden">
           <Image src={item.cover.src} alt={item.cover.alt} fill sizes="(min-width: 1200px) 490px, (min-width: 600px) 46vw, calc(100vw - 48px)" />
+          <Develop />
         </div>
       )}
     </article>
@@ -77,7 +81,8 @@ export default function TimelineList({ items }: { items: ResumeItem[] }) {
   const [currentYear, setCurrentYear] = useState<string>();
   const archiveRef = useRef<HTMLElement>(null);
   const indexRef = useRef<HTMLElement>(null);
-  const activeFilter = selectedFilter ?? "全部";
+  const [params] = useQueryParams();
+  const activeFilter = selectedFilter ?? (params.get("focus") === "music" ? "音樂發表" : "全部");
   const sorted = useMemo(() => sortResumeItemsByDate(items), [items]);
   const counts = useMemo(() => new Map(filters.map((filter) => [
     filter,
@@ -137,7 +142,7 @@ export default function TimelineList({ items }: { items: ResumeItem[] }) {
     };
     const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
     const measure = () => {
-      archive.style.setProperty("--timeline-header-height", (header?.getBoundingClientRect().height ?? 0) + "px");
+      archive.style.setProperty("--timeline-header-height", (header && ["fixed", "sticky"].includes(getComputedStyle(header).position) ? header.getBoundingClientRect().height : 0) + "px");
       archive.style.setProperty("--timeline-index-height", (index?.getBoundingClientRect().height ?? 0) + "px");
       readingLine = (headings[0] ? Number.parseFloat(getComputedStyle(headings[0]).scrollMarginTop) || 0 : 0) + 8;
       schedule();
@@ -199,7 +204,7 @@ export default function TimelineList({ items }: { items: ResumeItem[] }) {
             return (
               <section key={year} className="timeline-year" aria-labelledby={anchor}>
                 <div className="timeline-year-heading">
-                  <h3 id={anchor} tabIndex={-1}>{year}</h3>
+                  <h3 id={anchor} tabIndex={-1}><InkTitle>{String(year)}</InkTitle></h3>
                   <span>{entries.length} 筆</span>
                 </div>
                 {byMonth(entries).map(([month, records], position) => {

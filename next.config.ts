@@ -11,6 +11,7 @@ const imageManifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(m
 const nextConfig: NextConfig = {
   // 1. 啟用靜態輸出：這會讓 `next build` 產生 `out/` 資料夾，裡面全是 HTML
   output: "export",
+  devIndicators: false,
 
   // 重要：GitHub Pages 需要 trailingSlash: true 才能正確處理子路徑（如 /talk 變成 /talk/index.html）
   trailingSlash: true,

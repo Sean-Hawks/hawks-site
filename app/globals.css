@@ -2576,31 +2576,3 @@ main:focus { outline: none; }
     padding: 1.75rem 2rem 2rem;
   }
 }
-
-/* 文章／演講內頁寬度只有兩段：一般版維持原本的閱讀寬度；
-   視窗夠寬（大螢幕或瀏覽器縮小）時切到固定的寬版，不會縮成中間一條。 */
-.article-layout {
-  max-width: 72rem;
-}
-
-.article-layout--narrow {
-  max-width: 860px;
-}
-
-.article-measure {
-  max-width: 760px;
-}
-
-@media (min-width: 1800px) {
-  .article-layout {
-    max-width: 1600px;
-  }
-
-  .article-layout--narrow {
-    max-width: 1100px;
-  }
-
-  .article-measure {
-    max-width: none;
-  }
-}

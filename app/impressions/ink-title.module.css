@@ -1,0 +1,97 @@
+.word {
+  display: inline-block;
+  position: relative;
+  padding: 0.16em 0.1em;
+  margin: -0.16em -0.1em;
+  white-space: nowrap;
+}
+.word > span {
+  display: block;
+  padding: 0.16em 0.1em;
+  margin: -0.16em -0.1em;
+}
+.word i {
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+.word canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  color: var(--ink-title, var(--type));
+  pointer-events: none;
+}
+@media screen {
+  .word[data-ink] canvas {
+    display: block;
+  }
+  .word[data-ink] > span {
+    --hawks-iris: -6%;
+    mask-image: radial-gradient(
+      circle farthest-corner at var(--origin, 50% 50%),
+      black calc(var(--hawks-iris) - 5%),
+      transparent calc(var(--hawks-iris) + 5%)
+    );
+  }
+  .word[data-ink][data-revealed] > span {
+    --hawks-iris: 106%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word[data-ink] > span {
+    transition: --hawks-iris 0.5s cubic-bezier(0.2, 0.65, 0.3, 1);
+  }
+}
+.word[data-multiline] {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 0;
+  margin: 0;
+}
+.word[data-multiline] > span {
+  margin: 0;
+  padding: 0;
+}
+
+@media screen {
+  /* Keep fine strokes legible even on narrow multi-line article headlines. */
+  .word[data-multiline][data-ink] > span {
+    mask-image: radial-gradient(
+      circle farthest-corner at var(--origin, 50% 50%),
+      black calc(var(--hawks-iris) - 5%),
+      rgb(0 0 0/0.36) calc(var(--hawks-iris) + 5%)
+    );
+  }
+}
+
+.pageTitle {
+  display: inline-block;
+  position: relative;
+  margin-inline-end: 0.36em;
+  white-space: nowrap;
+}
+.floret {
+  position: absolute;
+  width: 0.28em;
+  top: 0.095em;
+  left: 102%;
+  color: var(--signal);
+  font-size: inherit;
+}
+.floret svg {
+  display: block;
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floret svg {
+    transition: transform 1s cubic-bezier(0.16, 0.7, 0.2, 1);
+  }
+  .pageTitle:is(:hover, :has([data-revealed])) .floret svg {
+    transform: rotate(105deg);
+  }
+}

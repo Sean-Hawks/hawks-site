@@ -18,6 +18,8 @@ function toDate(value?: string) {
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     "",
+    "/now/",
+    "/stats/",
     "/blog/",
     "/blog/series/",
     "/timeline/",

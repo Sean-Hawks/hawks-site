@@ -55,7 +55,6 @@ export default async function LibraryCategoryPage({
   }
 
   const items = getLibraryItemsByCategory(category as LibraryCategory);
-
   return (
     <div className="site-shell min-h-screen text-[rgb(var(--text))]">
       <ThemeStyles />

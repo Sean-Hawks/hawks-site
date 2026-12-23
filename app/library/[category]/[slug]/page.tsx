@@ -1,3 +1,5 @@
+import Develop from "../../../impressions/Develop";
+import InkTitle from "../../../impressions/InkTitle";
 import Comments from "../../../components/Comments";
 import Link from "next/link";
 import Image from "next/image";
@@ -157,13 +159,16 @@ export default async function LibraryReviewPage({ params }: PageProps) {
               <>
                 <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-[rgb(var(--line)/0.05)] sm:h-28 sm:w-36">
                   {workImage ? (
-                    <Image
-                      src={workImage}
-                      alt={`${work.title} cover`}
-                      fill
-                      sizes="(min-width: 640px) 144px, 96px"
-                      className="object-cover"
-                    />
+                    <>
+                      <Image
+                        src={workImage}
+                        alt={`${work.title} cover`}
+                        fill
+                        sizes="(min-width: 640px) 144px, 96px"
+                        className="object-cover"
+                      />
+                      <Develop />
+                    </>
                   ) : (
                     <div className="grid h-full place-items-center text-[rgb(var(--accent))]">
                       <Disc3 className="h-7 w-7" />
@@ -277,24 +282,27 @@ export default async function LibraryReviewPage({ params }: PageProps) {
                   ].join(" ")}
                 >
                   {item.image.src ? (
-                    <Image
-                      src={item.image.src}
-                      alt={item.image.alt}
-                      fill
-                      sizes={
-                        item.image.fit === "contain"
-                          ? "(min-width: 1024px) 360px, calc(100vw - 32px)"
-                          : "(min-width: 1024px) 260px, calc(100vw - 32px)"
-                      }
-                      priority
-                      className={
-                        item.image.zoom
-                          ? "scale-[1.34] object-cover object-center"
-                          : item.image.fit === "contain"
-                            ? "object-contain object-center"
-                            : "object-cover"
-                      }
-                    />
+                    <>
+                      <Image
+                        src={item.image.src}
+                        alt={item.image.alt}
+                        fill
+                        sizes={
+                          item.image.fit === "contain"
+                            ? "(min-width: 1024px) 360px, calc(100vw - 32px)"
+                            : "(min-width: 1024px) 260px, calc(100vw - 32px)"
+                        }
+                        priority
+                        className={
+                          item.image.zoom
+                            ? "scale-[1.34] object-cover object-center"
+                            : item.image.fit === "contain"
+                              ? "object-contain object-center"
+                              : "object-cover"
+                        }
+                      />
+                      <Develop />
+                    </>
                   ) : (
                     <div className="flex h-full flex-col items-center justify-center gap-3 bg-[rgb(var(--line)/0.025)] p-6 text-center">
                       <div className="text-xs font-bold uppercase tracking-[0.16em] text-[rgb(var(--accent))]">
@@ -341,7 +349,7 @@ export default async function LibraryReviewPage({ params }: PageProps) {
                   </div>
 
                   <h1 className="site-page-title font-serif text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text))] sm:text-4xl">
-                    {item.hasReview ? `評論：${item.title}` : item.title}
+                    <InkTitle multiline>{item.hasReview ? `評論：${item.title}` : item.title}</InkTitle>
                   </h1>
                   {item.subtitle && (
                     <p className="mt-2 text-sm text-[rgb(var(--muted))]">

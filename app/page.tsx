@@ -42,13 +42,17 @@ import { getSortedTalksData } from "./lib/talks";
 import { getAllLibraryItems } from "./lib/library";
 import HomeClient from "./components/HomeClient";
 import ClassicHome from "./components/ClassicHome";
+import Exhibition from "./impressions/Exhibition";
 import HomeAppearance from "./components/HomeAppearance";
 
-export default function Page() {
+import { loadPersonalPreview } from "./lib/journal-preview";
+
+export default async function Page() {
+	const {days:journal} = await loadPersonalPreview();
 	const posts = getSortedPostsData();
 	const talks = getSortedTalksData();
 	const libraryItems = getAllLibraryItems();
 
-	const props = { posts, talks, libraryItems };
-	return <HomeAppearance classic={<ClassicHome {...props} />} console={<HomeClient {...props} />} />;
+	const props = { posts, talks, libraryItems, journal };
+	return <HomeAppearance gallery={<Exhibition {...props}/>} classic={<ClassicHome {...props} />} console={<HomeClient {...props} />} />;
 }

@@ -53,7 +53,7 @@ export default function SubscribePage() {
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-10 sm:px-3">
         <SignalPageHeader
-
+          name="Subscribe"
           title="訂閱 hawks.tw"
           description="只訂閱你感興趣的文章、近況或評論，也可以用 email 收到全部更新。"
           statLabel="RSS Channels"

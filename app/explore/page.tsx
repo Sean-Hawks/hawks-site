@@ -1,3 +1,4 @@
+import TypeTitle from "../components/TypeTitle";
 import type { Metadata } from "next";
 import Header from "../components/Header";
 import ThemeStyles from "../components/ThemeStyles";
@@ -32,9 +33,7 @@ export default function ExplorePage() {
           隨機探索
         </p>
         <h1 className="site-page-title mt-4 font-serif text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-          留幾分鐘，
-          <br />
-          讀點意外的。
+          <TypeTitle name="Explore" text="留幾分鐘，讀點意外的。"/>
         </h1>
         <p className="mt-5 max-w-xl text-sm leading-7 text-[rgb(var(--muted))]">
           沒有關鍵字，也沒有一定要找的答案。選個時間，讓一篇文章、近況或作品評論陪你一下。

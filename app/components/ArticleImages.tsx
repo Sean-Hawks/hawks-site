@@ -1,5 +1,6 @@
 "use client";
 
+import Develop from "../impressions/Develop";
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -280,6 +281,7 @@ export default function ArticleImages({ images }: { images: Img[] }) {
                       loading="lazy"
                       className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]"
                     />
+                    <Develop />
                     {hasMore && (
                       <span className="absolute inset-0 grid place-items-center bg-black/55 text-center text-base font-semibold text-white backdrop-blur-[1px] sm:text-lg">
                         查看其餘 {remainingCount} 張
@@ -307,6 +309,7 @@ export default function ArticleImages({ images }: { images: Img[] }) {
             aria-label="放大圖片"
             className="group flex w-full cursor-zoom-in justify-center focus:outline-none"
           >
+            <span className="relative block max-w-full">
             <img
               src={optimizedSrc(images[0].src, 960)}
               srcSet={optimizedSrcSet(images[0].src)}
@@ -316,6 +319,8 @@ export default function ArticleImages({ images }: { images: Img[] }) {
               loading="lazy"
               className="h-auto max-h-[70vh] w-auto max-w-full rounded-xl border border-[rgb(var(--line)/0.12)] object-contain shadow-lg transition-opacity group-hover:opacity-95"
             />
+            <Develop />
+            </span>
           </button>
           {captionOf(images[0]) && (
             <figcaption className="mt-3 text-center text-sm text-[rgb(var(--muted))] opacity-70">

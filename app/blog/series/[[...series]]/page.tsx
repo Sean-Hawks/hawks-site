@@ -1,3 +1,5 @@
+import InkTitle from "../../../impressions/InkTitle";
+import TypeTitle from "../../../components/TypeTitle";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -54,7 +56,7 @@ export default async function BlogSeriesPage({ params }: PageProps) {
 
         <section className="rounded-2xl border border-[rgb(var(--line)/0.12)] bg-[rgb(var(--panel)/0.9)] p-5 sm:p-8" aria-labelledby="series-title">
           <h1 id="series-title" className="site-page-title break-words font-serif text-3xl font-bold tracking-tight sm:text-4xl">
-            {series?.title ?? "系列文章"}
+            {series ? <InkTitle multiline>{series.title}</InkTitle> : <TypeTitle name="Series" text="系列文章"/>}
           </h1>
           {series?.description && <p className="mt-3 max-w-prose break-words text-sm leading-7 text-[rgb(var(--muted))] sm:text-base">{series.description}</p>}
           {series ? (

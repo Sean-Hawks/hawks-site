@@ -1,3 +1,4 @@
+import Develop from "../impressions/Develop";
 /* eslint-disable @next/next/no-img-element */
 import fs from "node:fs";
 import path from "node:path";
@@ -79,6 +80,7 @@ export default function AdmissionPortfolios({ groups }: { groups: string }) {
             <a className="pdf-cover" href={`${root}/${first.file}`} target="_blank" rel="noopener noreferrer"
               aria-label={`預覽${group.name}－${first.title}（另開分頁）`}>
               <img src={`${root}/${id}.webp`} alt="" width={566} height={800} loading="lazy" decoding="async" />
+              <Develop />
             </a>
             <div className="min-w-0 flex-1 px-5 pt-4 pb-1">
               <div className="mb-3 font-serif text-lg font-bold leading-7">{group.name}</div>

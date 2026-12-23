@@ -56,7 +56,8 @@ export default function LiveStats({
   return (
     <>
       <SignalPageHeader
-        title="Stats"
+        name="Stats"
+        title="聽歌與遊戲紀錄"
         description="最近在聽的歌、反覆播放的曲子，還有花時間玩過的遊戲。"
       >
         <div className="flex flex-wrap items-center gap-4 text-sm">

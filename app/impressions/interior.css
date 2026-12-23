@@ -1,0 +1,415 @@
+canvas[data-print-image] { display: none; }
+/* Archive and reading layouts share the cover's type, colour and margins. */
+.edition-name {
+  display: none;
+}
+.interior {
+  --font-mono: var(--mono);
+  --font-serif: var(--sans);
+  --info: var(--signal);
+}
+.interior .edition-name {
+  display: inline-block;
+}
+.interior .edition-thumb {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  flex: none;
+}
+.interior .pdf-cover {
+  position: relative;
+}
+.interior .site-shell > footer,
+.interior .site-shell > div > footer,
+.interior .now-desk > footer {
+  display: none;
+}
+@media screen {
+  :root .interior :is(.site-shell, .now-desk) {
+    background: transparent;
+    min-height: auto;
+  }
+  .interior .site-shell::before,
+  .interior .site-shell::after {
+    display: none;
+  }
+  .interior .site-shell > div.w-full:has(> main) {
+    padding-inline: 0;
+  }
+  .interior main#main-content {
+    width: min(1630px, 100% - 2 * var(--gutter));
+    padding-inline: 0;
+    padding-block: clamp(32px, 4.5vw, 80px) clamp(60px, 6vw, 120px);
+    margin-inline: auto;
+  }
+  .interior main.max-w-6xl,
+  .interior main.max-w-5xl,
+  .interior main.max-w-7xl,
+  .interior[data-section="now"] main#main-content {
+    max-width: 1450px;
+  }
+  .interior[data-section="search"] main#main-content {
+    max-width: 1120px;
+  }
+  .interior :is(.site-header .header-navigation-panel, .header-main-link) {
+    box-shadow: none;
+  }
+  .interior .font-serif {
+    font-family: var(--sans);
+  }
+  .interior .font-mono {
+    font-family: var(--mono);
+  }
+  .interior .site-shell article:hover {
+    box-shadow: none;
+  }
+  .interior .site-shell .home-panel {
+    border: 0;
+    border-block-start: 1px solid var(--hair);
+    box-shadow: none;
+    background: none;
+    padding-inline: 0;
+  }
+  .interior .home-panel::before,
+  .interior .home-panel::after,
+  .interior .signal-page-kicker,
+  .interior .panel-source,
+  .interior .now-desk-kicker,
+  .interior .site-shell .signal-page-header::after,
+  .interior main > p:first-child:has(+ h1 .edition-name) {
+    display: none;
+  }
+  .interior .site-shell .signal-page-header,
+  .interior .now-desk-hero,
+  .interior .timeline-heading {
+    margin: 0 0 clamp(28px, 3.1vw, 60px);
+    padding: 0 0 clamp(26px, 2.6vw, 52px);
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+  .interior .signal-page-header > div > div:first-child {
+    padding: 0;
+  }
+  .interior .signal-page-header p {
+    margin-top: 14px;
+    max-width: 46em;
+  }
+  .interior .signal-page-stat {
+    background: none;
+    border: 0;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 0;
+    font: 500 12px/1.4 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .interior .signal-page-stat .font-mono {
+    font: italic 400 clamp(54px, 6.8vw, 108px) / 0.95 var(--serif);
+    letter-spacing: -0.045em;
+    color: var(--signal);
+  }
+  .interior main h1:has(.edition-name) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 16px clamp(16px, 2vw, 42px);
+    margin: 0;
+    font: 400 clamp(72px, 9vw, 166px) / 1.02 var(--serif);
+    color: var(--type);
+    letter-spacing: -0.044em;
+    text-transform: none;
+    text-wrap: initial;
+  }
+  .interior main h1 .edition-label,
+  .interior main h1 > .edition-label:last-child {
+    color: var(--soft);
+    font: 550 14px/1.6 var(--sans);
+    letter-spacing: 0.08em;
+  }
+  .interior .edition-label::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    vertical-align: middle;
+    margin-right: 11px;
+    background: var(--signal);
+  }
+  .interior .now-desk-hero a {
+    margin-top: 10px;
+  }
+  .interior .now-desk-feature-note {
+    background: color-mix(in srgb, var(--signal) 5%, var(--paper));
+  }
+  .interior .now-desk-feature-note::after {
+    display: none;
+  }
+  .interior .now-desk-feature {
+    border-color: var(--hair);
+    border-width: 0 0 1px;
+  }
+  .interior .now-desk-feature-essay .now-desk-feature-body {
+    padding-inline: 0;
+  }
+  .interior .now-desk-year-heading span:first-child {
+    font: 400 3rem/1 var(--serif);
+  }
+  .interior .signal-section-title::before {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .interior .timeline-heading > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .interior .timeline-heading p {
+    font: 500 12px/1.4 var(--mono);
+  }
+  .interior .timeline-entry-photo {
+    overflow: hidden;
+  }
+  .interior .site-shell .reading-header {
+    background: none;
+    border-color: var(--hair);
+  }
+  .interior .site-shell article[data-print-article] {
+    background: transparent;
+    border: 0;
+  }
+  .interior .site-shell .site-page-title:not(:has(.edition-name)) {
+    font: 650 clamp(29px, 3.3vw, 52px) / 1.32 var(--sans);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .interior main :is(input, select, textarea) {
+    accent-color: var(--signal);
+    color-scheme: inherit;
+  }
+  .interior main :is(input, textarea)::placeholder {
+    color: var(--soft);
+    opacity: 0.8;
+  }
+  .interior .site-shell main > section:has(> h1 .edition-name),
+  .interior .site-shell main > section:has(> h1#series-title),
+  .interior .site-shell main > div:has(> h1.site-page-title) {
+    border: 0;
+    border-top: 1px solid var(--hair);
+    background: none;
+    padding-inline: 0;
+  }
+  .interior main section > div:has(+ h1 .edition-name) {
+    display: none;
+  }
+  .interior[data-section="library"] .signal-page-header .grid.grid-cols-2 > div {
+    border: 0;
+    border-left: 1px solid var(--hair);
+    background: none;
+    padding-block: 0;
+  }
+  .interior[data-section="library"] .signal-page-header .grid.grid-cols-2 > div > div:last-child {
+    font: 400 40px/1 var(--serif);
+  }
+  .interior[data-section="library"] .signal-page-header .signal-page-stat {
+    align-self: start;
+    padding-block: 1.5vw;
+  }
+  .interior[data-section="project"] #recent {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(32px, 5vw, 80px);
+    counter-reset: work;
+  }
+  .interior[data-section="project"] #recent > a {
+    counter-increment: work;
+    position: relative;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    background: none;
+    padding: 28px 0 34px 48px;
+  }
+  .interior[data-section="project"] #recent > a::before {
+    content: counter(work, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 36px;
+    color: var(--signal);
+    font: 500 13px/1.4 var(--mono);
+  }
+  .interior[data-section="project"] #recent h2 {
+    font: 550 clamp(21px, 2.1vw, 36px) / 1.32 var(--sans);
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+  }
+  .interior[data-section="project"] #recent > a:hover h2 {
+    color: var(--signal);
+  }
+  .interior[data-section="project"] #recent > a > div:last-child span {
+    background: none;
+    padding: 0;
+    font: 500 12px/1.8 var(--mono);
+  }
+  .interior[data-section="project"] #recent > a > div:last-child span + span::before {
+    content: "/";
+    margin-right: 9px;
+    color: var(--hair);
+  }
+  .interior[data-section="contact"] main > .grid > a {
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    box-shadow: none;
+    background: none;
+    padding-inline: 0;
+  }
+  .interior[data-section="contact"] main > .grid > a > div:first-child {
+    background: none;
+    border: 0;
+    color: var(--signal);
+  }
+  .interior-end {
+    border-top: 1px solid var(--hair);
+  }
+  .interior .site-shell .signal-page-header:has(+ #recent) {
+    margin-bottom: 0;
+  }
+}
+@media screen and (max-width: 900px) {
+  .interior main h1:has(.edition-name) {
+    font-size: clamp(56px, 12vw, 86px);
+  }
+  .interior[data-section="project"] #recent {
+    grid-template-columns: 1fr;
+  }
+  .interior[data-section="project"] #recent > a {
+    padding-left: 36px;
+  }
+  .interior main h1 > .edition-label:last-child {
+    font-size: 12px;
+  }
+}
+@media screen and (max-width: 639px) {
+  .interior .signal-page-stat {
+    flex-direction: row;
+    align-items: center;
+    justify-content: start;
+    padding: 14px 0 0;
+  }
+  .interior .signal-page-stat .font-mono {
+    font-size: 26px;
+  }
+  .interior .signal-page-stat > div:first-child {
+    font-size: 11px;
+  }
+  .interior main h1:has(.edition-name) {
+    font-size: clamp(54px, 15.6vw, 78px);
+    gap: 10px 14px;
+  }
+  .interior .timeline-heading p {
+    display: none;
+  }
+  .interior .signal-page-header p {
+    margin-top: 12px;
+  }
+}
+@media print {
+  .interior-end,
+  .interior .edition-name {
+    display: none;
+  }
+  .interior::after {
+    content: none;
+  }
+}
+@media screen {
+  .interior main .reading-header:has(.edition-name) {
+    padding: 0 0 2rem;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    background: none;
+  }
+  .interior main .reading-header:has(.edition-name) + section,
+  .interior[data-section="search"] main .signal-page-header + div > div:first-child,
+  .interior[data-section="blogroll"] .site-shell #reads {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  .interior[data-section="blogroll"] :is(#friends, #reads) ul {
+    gap: 0 3rem;
+  }
+  .interior[data-section="blogroll"] :is(#friends, #reads) li a {
+    padding-inline: 0;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .interior .timeline-year-heading h3 {
+    font: 400 clamp(55px, 6vw, 95px) / 1 var(--serif);
+    letter-spacing: -0.05em;
+  }
+  .interior .timeline-month-heading h4 span {
+    font: italic 400 44px/1 var(--serif);
+  }
+  .interior[data-section="talk"] .signal-page-header + div[id] {
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--hair);
+    padding: 0 0 32px;
+  }
+  .interior[data-section="talk"] .signal-page-header + div[id] > .absolute {
+    display: none;
+  }
+  .interior .site-shell .timeline-filters button[aria-pressed="true"] {
+    background: var(--type);
+    color: var(--paper);
+    border-color: var(--type);
+  }
+  .interior .site-shell .timeline-filters button[aria-pressed="true"] span {
+    color: inherit;
+  }
+  .interior main h1 .edition-label {
+    overflow-wrap: anywhere;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .interior main h1 .edition-name {
+    animation: edition-arrive 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  }
+  @keyframes edition-arrive {
+    from {
+      opacity: 0.3;
+      translate: 0 0.12em;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .interior .now-desk-row,
+    .interior .timeline-entry,
+    .interior[data-section="project"] #recent > a,
+    .interior[data-section="blogroll"] main li,
+    .interior-end {
+      animation: edition-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    @keyframes edition-in {
+      from {
+        opacity: 0.52;
+        translate: 0 18px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+  }
+}

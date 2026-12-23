@@ -8,6 +8,7 @@ import { appearanceBootstrap } from "./lib/appearance";
 import "./globals.css";
 import "./console.css";
 import "./article-print.css";
+import SiteFrame from "./impressions/SiteFrame";
 
 const siteUrl = "https://hawks.tw";
 const siteTitle = "hawks.tw";
@@ -122,7 +123,7 @@ export default function RootLayout({
       </head>
       <body className={displayFont.variable}>
         <a href="#main-content" className="skip-link">跳到主要內容</a>
-        {children}
+        <SiteFrame>{children}</SiteFrame>
         <ConsoleCommandMenu />
         <ConsoleSurfaceEffects />
         <CloudflareAnalytics />

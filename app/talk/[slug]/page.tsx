@@ -1,16 +1,14 @@
+import ArticleReader from "../../components/ArticleReader";
 import Comments from "../../components/Comments";
-import { optimizedSrc, optimizedSrcSet } from "../../lib/image-loader";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, FileText, Presentation, Rss, Video } from "lucide-react";
 import { getSortedTalksData } from "../../lib/talks";
 import { getSortedPostsData } from "../../lib/posts";
 import ThemeStyles from "../../components/ThemeStyles";
 import Header from "../../components/Header";
-import ArticleContents, { ArticleSidebar } from "../../components/ArticleContents";
 import { getArticleHeadings } from "../../lib/headings";
 import MarkdownContent from "../../components/MarkdownContent";
 import type { Metadata } from "next";
-import ArticleActions from "../../components/ArticleActions";
 import { getRelatedPostsForTalk } from "../../lib/related";
 
 export async function generateStaticParams() {
@@ -94,68 +92,23 @@ export default async function TalkDetailPage({ params }: PageProps) {
       <Header />
 
       <div className="w-full px-4 sm:px-3">
-        <main id="main-content" tabIndex={-1} className={`mx-auto grid grid-cols-1 gap-10 py-8 ${toc.length >= 2 ? "article-layout lg:grid-cols-[240px_minmax(0,1fr)]" : "article-layout article-layout--narrow"}`}>
-          <ArticleSidebar headings={toc} />
-          <div className="min-w-0">
-            <Link
-              href="/talk"
-              className="group mb-6 inline-flex items-center gap-2 text-sm text-[rgb(var(--muted))] transition-colors hover:text-[rgb(var(--accent))]"
-            >
-              <div className="grid h-8 w-8 place-items-center rounded-full border border-[rgb(var(--line)/0.12)] bg-[rgb(var(--line)/0.035)] transition-colors group-hover:border-[rgb(var(--accent)/0.32)] group-hover:bg-[rgb(var(--accent)/0.08)]">
-                <ArrowLeft className="h-4 w-4" />
-              </div>
-              <span>回到 Talk Archive</span>
-            </Link>
-
-            <article data-print-article className="overflow-hidden rounded-2xl border border-[rgb(var(--accent)/0.16)] bg-[rgb(var(--panel)/0.90)] shadow-[0_24px_80px_rgba(90,76,55,0.16)]">
-              {talk.banner && (
-                <div className="overflow-hidden border-b border-[rgb(var(--line)/0.10)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={optimizedSrc(talk.banner, 960)}
-                    srcSet={optimizedSrcSet(talk.banner)}
-                    sizes="(min-width: 800px) 780px, 100vw"
-                    decoding="async"
-                    alt={talk.title}
-                    className="max-h-[500px] w-full object-cover"
-                  />
-                </div>
-              )}
-
-              <header className="reading-header border-b border-[rgb(var(--accent)/0.12)] bg-gradient-to-br from-[rgb(var(--panel2)/0.92)] via-[rgb(var(--panel)/0.72)] to-[rgb(var(--accent)/0.06)] p-6 sm:p-10">
-                <div className="mb-6 inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-[rgb(var(--accent))]">
-                  <span className="h-px w-8 bg-[rgb(var(--accent)/0.55)]" />
-                  <FileText className="h-3.5 w-3.5" />
-                  Note
-                </div>
-
-                {talk.tags && talk.tags.length > 0 && (
-                  <div className="mb-4 flex flex-wrap gap-2">
-                    {talk.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-xs font-medium text-[rgb(var(--accent))]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <h1 className="site-page-title font-serif text-3xl font-bold leading-tight tracking-tight text-[rgb(var(--text))] sm:text-4xl">
-                  {talk.title}
-                </h1>
-
-                <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-[rgb(var(--muted))]">
-                  <time className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--muted))] opacity-50" />
-                    {talk.date}
-                  </time>
-                  {talk.event && (
-                    <span>{talk.event}</span>
-                  )}
-                </div>
-
+        <main id="main-content" tabIndex={-1} className="reader-page mx-auto py-8">
+          <ArticleReader
+            archive="talk"
+            path={`/talk/${talk.id}/`}
+            id={`talk:${talk.id}`}
+            title={talk.title}
+            date={talk.date}
+            banner={talk.banner}
+            headings={toc}
+            tags={talk.tags?.length || talk.event ? (
+              <>
+                {talk.event && <span>{talk.event}</span>}
+                {talk.tags?.map(tag => <span key={tag}>{tag}</span>)}
+              </>
+            ) : null}
+            extra={
+              <>
                 {talk.subtitle && (
                   <MarkdownContent
                     content={talk.subtitle}
@@ -177,16 +130,12 @@ export default async function TalkDetailPage({ params }: PageProps) {
                     )}
                   </div>
                 )}
-              </header>
-
-              <div className="p-6 sm:p-10">
-                <div className="article-measure mx-auto">
-                  <ArticleContents headings={toc} />
-                  <MarkdownContent content={content} />
-                </div>
-              </div>
-              <ArticleActions id={`talk:${talk.id}`} title={talk.title} date={talk.date} path={`/talk/${talk.id}/`} />
-            </article>
+              </>
+            }
+          >
+            <MarkdownContent content={content} />
+          </ArticleReader>
+          <div className="reader-after">
 
             {relatedPosts.length > 0 && (
               <section className="mt-14 border-t border-[rgb(var(--line)/0.10)] pt-7">

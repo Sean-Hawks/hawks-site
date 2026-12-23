@@ -1,3 +1,5 @@
+import Develop from "../impressions/Develop";
+import TypeTitle from "../components/TypeTitle";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Feather, Heart } from "lucide-react";
@@ -136,7 +138,7 @@ export default function BlogPage() {
           <div className="md:col-span-2">
             <div className="now-desk-kicker">文章與近況</div>
             <h1 className="site-page-title now-desk-title mt-5 font-serif font-bold tracking-[-0.06em]">
-              部落格
+              <TypeTitle name="Blog" text="文章與近況"/>
             </h1>
             <Link href="/explore/" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[rgb(var(--accent))]">不知道從哪裡讀起？隨機挑一篇 <ArrowRight className="h-4 w-4" /></Link>
           </div>
@@ -156,6 +158,7 @@ export default function BlogPage() {
                     className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                     priority
                   />
+                  <Develop />
                   {latestEssay.caption && <BannerCover caption={latestEssay.caption} />}
                 </div>
               )}
@@ -256,6 +259,7 @@ export default function BlogPage() {
                             {showImage && (
                               <div className="now-desk-row-image">
                                 <Image src={entry.image} alt="" fill sizes="(min-width: 640px) 224px, 100vw" style={{ objectPosition: entry.imagePosition }} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                                <Develop />
                                 {entry.caption && <BannerCover caption={entry.caption} compact />}
                               </div>
                             )}

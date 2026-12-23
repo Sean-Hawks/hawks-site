@@ -1,3 +1,4 @@
+import TypeTitle from "../../../components/TypeTitle";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarDays, Hash } from "lucide-react";
 import type { Metadata } from "next";
@@ -69,7 +70,7 @@ export default async function BlogTagPage({ params }: PageProps) {
             Tag Index
           </div>
           <h1 className="site-page-title font-serif text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-            {tagInfo?.tag ?? `#${tag}`}
+            <TypeTitle name="Tags" text={tagInfo?.tag ?? `#${tag}`}/>
           </h1>
           <p className="mt-2 text-sm leading-7 text-[rgb(var(--muted))] sm:text-base">
             {items.length} 個內容收在這個標籤底下，包含 Blog 和 Library。

@@ -1,3 +1,4 @@
+import Develop from "../impressions/Develop";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -177,20 +178,23 @@ function ItemImage({
       ].join(" ")}
     >
       {item.image.src ? (
-        <Image
-          src={item.image.src}
-          alt={item.image.alt}
-          fill
-          sizes={sizes}
-          className={[
-            "transition-transform duration-300",
-            item.image.zoom
-              ? "scale-[1.34] object-cover group-hover:scale-[1.38]"
-              : item.image.fit === "contain"
-                ? "object-contain group-hover:scale-[1.03]"
-                : "object-cover group-hover:scale-[1.03]",
-          ].join(" ")}
-        />
+        <>
+          <Image
+            src={item.image.src}
+            alt={item.image.alt}
+            fill
+            sizes={sizes}
+            className={[
+              "transition-transform duration-300",
+              item.image.zoom
+                ? "scale-[1.34] object-cover group-hover:scale-[1.38]"
+                : item.image.fit === "contain"
+                  ? "object-contain group-hover:scale-[1.03]"
+                  : "object-cover group-hover:scale-[1.03]",
+            ].join(" ")}
+          />
+          <Develop />
+        </>
       ) : (
         <div className="grid h-full place-items-center text-[rgb(var(--accent))]">
           <CategoryIcon className="h-8 w-8" />
@@ -431,7 +435,7 @@ export default function LibraryPage() {
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10 sm:px-3">
         <section className="space-y-5">
           <SignalPageHeader
-
+            name="Library"
             title="看過，聽過，玩過"
             description="關於我對 ACGM 以及藝術的品味。"
             statLabel="Entries"
