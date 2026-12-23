@@ -44,7 +44,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.2",
     "fast-glob": "file:vendor/next-lint-glob",
     "jsdom": "^26.1.0",
     "psn-api": "2.18.1",
