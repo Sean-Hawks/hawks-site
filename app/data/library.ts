@@ -23,7 +23,7 @@ export type LibraryImage = {
   alt: string;
   credit: string;
   source: string;
-  fit?: "cover" | "contain";
+  fit?: "cover" | "contain" | "case";
   zoom?: boolean;
 };
 

@@ -251,7 +251,7 @@ function normalizeImage(value: unknown, title: string): LibraryImage {
     alt: normalizeString(image.alt, `${title} cover`),
     credit: normalizeString(image.credit),
     source: normalizeString(image.source),
-    fit: normalizeString(image.fit) === "contain" ? "contain" : "cover",
+    fit: image.fit === "case" ? "case" : normalizeString(image.fit) === "contain" ? "contain" : "cover",
     zoom: normalizeBoolean(image.zoom),
   };
 }
