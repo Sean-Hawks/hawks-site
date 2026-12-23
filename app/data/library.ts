@@ -6,6 +6,9 @@ export type LibraryStatus =
   | "watching"
   | "playing"
   | "played"
+  | "rewatching"
+  | "paused"
+  | "completed"
   | "planned"
   | "recommended";
 

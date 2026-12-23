@@ -4,7 +4,7 @@ subtitle: "You and I Are Polar Opposites / 正反対な君と僕"
 category: anime
 year: "2026"
 date: "2026-07-31"
-status: watching
+status: paused
 rating: "N/A"
 tags:
   - romance

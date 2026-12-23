@@ -4,7 +4,7 @@ subtitle: Undead Unluck
 category: anime
 year: "2023"
 date: "2026-06-17"
-status: watching
+status: paused
 rating: 8.3
 tags:
   - action

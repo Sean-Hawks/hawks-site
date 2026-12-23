@@ -53,6 +53,9 @@ const statusOptions: Array<{ label: string; value: StatusFilter }> = [
   { label: "● 觀看中", value: "watching" },
   { label: "● 遊玩中", value: "playing" },
   { label: "已玩過", value: "played" },
+  { label: "● 二刷中", value: "rewatching" },
+  { label: "暫時擱置", value: "paused" },
+  { label: "已完結", value: "completed" },
   { label: "○ 待補", value: "planned" },
   { label: "推薦", value: "recommended" },
 ];
@@ -130,6 +133,22 @@ const statusMeta: Record<
     className:
       "border-[rgb(var(--line)/0.10)] bg-[rgb(var(--line)/0.04)] text-[rgb(var(--muted))]",
   },
+  rewatching: {
+    label: "● 二刷中",
+    Icon: PlayCircle,
+    className:
+      "text-[var(--status-ok)]",
+  },
+  paused: {
+    label: "暫時擱置",
+    className:
+      "border-[rgb(var(--line)/0.10)] bg-[rgb(var(--line)/0.04)] text-[rgb(var(--muted))]",
+  },
+  completed: {
+    label: "已完結",
+    className:
+      "border-[rgb(var(--line)/0.10)] bg-[rgb(var(--line)/0.04)] text-[rgb(var(--muted))]",
+  },
   planned: {
     label: "○ 待補",
     className:
@@ -148,6 +167,7 @@ function includesTerm(item: LibraryItem, terms: string[]) {
     item.subtitle,
     item.year,
     item.status,
+    statusMeta[item.status].label,
     item.recommendation,
     item.rating === null ? "n/a unrated" : item.rating.toString(),
     item.note,
@@ -593,7 +613,7 @@ export default function LibraryCategoryClient({
           />
           <FilterGroup
             label="狀態"
-            options={statusOptions}
+            options={statusOptions.filter(option => option.value === "all" || items.some(item => item.status === option.value))}
             value={status}
             onChange={setStatus}
           />

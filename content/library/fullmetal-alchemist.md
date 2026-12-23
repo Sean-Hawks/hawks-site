@@ -4,7 +4,7 @@ subtitle: "Fullmetal Alchemist: Brotherhood"
 category: anime
 year: "2009"
 date: "2026-06-16"
-status: watched
+status: rewatching
 rating: 8.8
 tags:
   - dark fantasy

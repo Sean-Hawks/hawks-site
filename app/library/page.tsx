@@ -56,6 +56,9 @@ const statusLabels: Record<LibraryItem["status"], string> = {
   watching: "● 觀看中",
   playing: "● 遊玩中",
   played: "已玩過",
+  rewatching: "● 二刷中",
+  paused: "暫時擱置",
+  completed: "已完結",
   planned: "○ 待補",
   recommended: "推薦",
 };
@@ -119,7 +122,7 @@ function getCategoryTopPicks(items: LibraryItem[], category: LibraryCategory) {
 function getLibraryStats(items: LibraryItem[]) {
   const reviews = items.filter((item) => item.hasReview).length;
   const active = items.filter((item) =>
-    ["watching", "playing"].includes(item.status)
+    ["watching", "rewatching", "playing"].includes(item.status)
   ).length;
   const ratedItems = items.filter((item) => item.rating !== null);
   const topScore =
@@ -134,7 +137,7 @@ function getLibraryStats(items: LibraryItem[]) {
 }
 
 function StatusBadge({ item }: { item: LibraryItem }) {
-  const isWatching = item.status === "watching";
+  const isWatching = item.status === "watching" || item.status === "rewatching";
   const isPlaying = item.status === "playing";
 
   return (
@@ -416,7 +419,7 @@ export default function LibraryPage() {
     items: getCategoryTopPicks(libraryItems, category.id),
   }));
   const activeItems = libraryItems
-    .filter((item) => item.status === "watching" || item.status === "playing")
+    .filter((item) => item.status === "watching" || item.status === "rewatching" || item.status === "playing")
     .sort((a, b) => ratingValue(b) - ratingValue(a) || a.title.localeCompare(b.title));
   const stats = getLibraryStats(libraryItems);
 

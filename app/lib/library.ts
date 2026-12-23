@@ -274,6 +274,9 @@ function normalizeStatus(value: unknown): LibraryStatus {
     status === "watching" ||
     status === "playing" ||
     status === "played" ||
+    status === "rewatching" ||
+    status === "paused" ||
+    status === "completed" ||
     status === "planned" ||
     status === "recommended"
   ) {

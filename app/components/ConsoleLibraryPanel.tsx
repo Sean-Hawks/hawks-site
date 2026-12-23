@@ -12,7 +12,7 @@ export type ConsoleLibraryItem = Pick<LibraryItem, "id" | "title" | "category" |
   image: Pick<LibraryItem["image"], "src" | "alt" | "fit">;
 };
 const categories = { anime: "動畫", movie: "電影", artist: "音樂", game: "遊戲" };
-const statuses = { watched: "已看完", listened: "已聽過", watching: "● 觀看中", playing: "● 遊玩中", played: "已玩過", planned: "○ 待補", recommended: "推薦" };
+const statuses = { watched: "已看完", listened: "已聽過", watching: "● 觀看中", playing: "● 遊玩中", played: "已玩過", rewatching: "● 二刷中", paused: "暫時擱置", completed: "已完結", planned: "○ 待補", recommended: "推薦" };
 
 export default function ConsoleLibraryPanel({ items, collection, averageRating, ratedCount, activeCount, plannedCount }: {
   items: ConsoleLibraryItem[];
@@ -57,7 +57,7 @@ export default function ConsoleLibraryPanel({ items, collection, averageRating, 
           <Link href={item.href} key={item.id} className="library-pick">
             <div className="pick-image"><Image src={item.image.src} alt={item.image.alt || item.title} fill sizes="72px" className={item.image.fit === "contain" ? "object-contain" : "object-cover"} /></div>
             <div className="pick-content">
-              <div className="pick-meta"><span>{categories[item.category]}</span><span className={item.status === "watching" || item.status === "playing" ? "status-ok" : "secondary"}>{statuses[item.status]}</span></div>
+              <div className="pick-meta"><span>{categories[item.category]}</span><span className={item.status === "watching" || item.status === "rewatching" || item.status === "playing" ? "status-ok" : "secondary"}>{statuses[item.status]}</span></div>
               <h3>{item.title}</h3>
               {item.rating !== null && <div className="pick-rating"><span className="sr-only">個人評分：</span><span className="rating-value"><strong>{item.rating.toFixed(1)}</strong><small> / 10</small></span></div>}
             </div>

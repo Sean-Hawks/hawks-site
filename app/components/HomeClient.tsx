@@ -61,7 +61,7 @@ export default function HomeClient({
     .slice(0, 3);
   const ratedCount = libraryItems.filter((item) => item.rating !== null).length;
   const activeCount = libraryItems.filter(
-    (item) => item.status === "watching" || item.status === "playing",
+    (item) => item.status === "watching" || item.status === "rewatching" || item.status === "playing",
   ).length;
   const plannedCount = libraryItems.filter(
     (item) => item.status === "planned",
