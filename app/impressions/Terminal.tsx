@@ -174,32 +174,42 @@ export default function Terminal({
       prev = performance.now();
       tick(prev);
     }
-    // Keep one upward swipe (including its momentum) on the page side of
-    // the sticky hero. Only a new gesture at the hero may rewind the opening.
-    let homeStop: "free" | "below" | "held" = "free";
+    // Stop a fling at the hero. A pause, a new swipe, or sustained wheel
+    // input can rewind it. A long stream of wheel events must not lock it.
+    let below = false;
+    let landed = -Infinity;
+    // Browser-generated scroll events must never reset the wheel gesture gap.
     let lastWheel = -Infinity;
+    let lastPush = -Infinity;
+    let previousDelta = 0;
     function beginGesture() {
-      if (homeStop === "held") homeStop = "free";
+      landed = -Infinity;
     }
     function wheel(e: WheelEvent) {
       if (!distance || e.ctrlKey || e.deltaY >= 0) return;
       const now = performance.now();
-      if (now - lastWheel > 160) beginGesture();
+      const delta = -e.deltaY * (e.deltaMode === 0 ? 1 : 16);
+      const pushing = delta >= 4 && delta >= previousDelta;
+      if (now - lastWheel > 180 || (now - landed > 200 && pushing)) beginGesture();
+      previousDelta = delta;
       lastWheel = now;
     }
     function sync() {
       const y = window.scrollY;
       if (distance && y > distance + 0.5) {
-        homeStop = "below";
-      } else if (homeStop === "below") {
-        homeStop = "held";
-        lastWheel = performance.now();
+        below = true;
+      } else if (below) {
+        below = false;
+        landed = lastPush = performance.now();
       }
       if (distance && y < distance - 0.5) {
-        if (homeStop === "held") {
+        const now = performance.now();
+        if (now - landed < 1200 && now - lastPush < 200) {
+          lastPush = now;
           scrollTo(distance, true);
           return;
         }
+        beginGesture();
         if (!active) show();
         else request();
       } else if (active) release();
@@ -214,11 +224,22 @@ export default function Terminal({
       if (active) measure();
       sync();
     }
+    let alignFrame = 0;
     function mount() {
       rail.hidden = false;
-      // Returning readers start with the page in view and can still scroll up.
-      if (!automatic.current && window.scrollY === 0) scrollTo(rail.offsetHeight, true);
-      size();
+      // Deep links skip autoplay but still need space above the hero to rewind.
+      if (!automatic.current) {
+        const anchor = document.getElementById(location.hash.slice(1));
+        const align = () => {
+          if (reduced.matches || rail.hidden) return;
+          if (window.scrollY < rail.offsetHeight) scrollTo(rail.offsetHeight, true);
+          if (anchor && anchor !== home) anchor.scrollIntoView({ behavior: "instant" });
+          size();
+        };
+        align();
+        // Next can reset scroll after layout effects on a client navigation.
+        alignFrame = requestAnimationFrame(align);
+      } else size();
       try {
         sessionStorage.setItem(seen, "1");
       } catch {}
@@ -234,7 +255,8 @@ export default function Terminal({
         scrollTo(distance, true);
       }
       if (window.scrollY > distance) scrollTo(distance, true);
-      homeStop = "free";
+      below = false;
+      beginGesture();
       scrollTo(0);
       sync();
     }
@@ -272,7 +294,11 @@ export default function Terminal({
       mouse.x = mouse.y = -1;
     }
     function motion() {
-      if (!reduced.matches) return;
+      if (!reduced.matches) {
+        automatic.current = false;
+        mount();
+        return;
+      }
       const y = window.scrollY - distance;
       release();
       rail.hidden = true;
@@ -289,13 +315,7 @@ export default function Terminal({
       show();
     };
     const pauseButton = win.querySelector("." + s.pause)!;
-    const query = new URLSearchParams(location.search);
-    if (
-      !reduced.matches &&
-      (automatic.current ||
-        (!location.hash && !query.has("print") && !query.has("view") && !query.has("edition")))
-    )
-      mount();
+    if (!reduced.matches) mount();
     delete root.dataset.opening;
     window.addEventListener("resize", size);
     window.addEventListener("scroll", sync, { passive: true });
@@ -311,6 +331,7 @@ export default function Terminal({
     surface.addEventListener("click", advance);
     reduced.addEventListener("change", motion);
     return () => {
+      cancelAnimationFrame(alignFrame);
       redraw.current = null;
       window.removeEventListener("resize", size);
       window.removeEventListener("scroll", sync);
