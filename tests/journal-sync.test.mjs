@@ -7,7 +7,7 @@ test("journal keeps only day totals and derived practice, separately from stats"
   const env = { WRITE_TOKEN: "test", STATS: {
     get: key => kv.get(key),
     put(key, value, opts) {
-      assert.equal(opts.expirationTtl, 86400);
+      assert.equal(opts.expirationTtl, 900);
       kv.set(key, value);
     },
   }};

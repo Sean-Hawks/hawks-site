@@ -11,6 +11,7 @@ const listeners = new Set<() => void>();
 let snapshot: Snapshot | null | undefined;
 let pending = false;
 let checked = 0;
+let expires = 0;
 let timer: number;
 const read = () => snapshot;
 const initial = () => undefined;
@@ -22,13 +23,16 @@ async function refresh() {
   try {
     const res = await fetch(url, {credentials: "omit", signal: AbortSignal.timeout(10000)});
     if (!res.ok) throw Error();
-    const {days, branches, issues} = await res.json();
+    const {days, branches, issues, updated} = await res.json();
+    const until = Date.parse(updated) + 15 * 60_000;
+    if (!(until > Date.now())) throw Error();
     if (![days, branches, issues].every(Array.isArray)) throw Error();
     const next = {days, branches, issues};
     if (JSON.stringify(snapshot) !== JSON.stringify(next)) snapshot = next;
     checked = Date.now();
+    expires = until;
   } catch {
-    if (!snapshot || Date.now() - checked >= 86400000) snapshot = null;
+    if (!snapshot || Date.now() >= expires) snapshot = null;
   } finally {
     pending = false;
     listeners.forEach(notify => notify());

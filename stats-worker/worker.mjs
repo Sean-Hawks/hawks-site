@@ -51,7 +51,7 @@ const worker = {
       } catch {
         return new Response(null, { status: 400 });
       }
-      if (journal) await env.STATS.put(key, JSON.stringify(value), { expirationTtl: 86400 });
+      if (journal) await env.STATS.put(key, JSON.stringify(value), { expirationTtl: 900 });
       else await env.STATS.put(key, JSON.stringify(value));
       return new Response(null, { status: 204 });
     }

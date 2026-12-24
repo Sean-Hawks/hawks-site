@@ -4,13 +4,12 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 
 try {
-  const labels = readFileSync(new URL("../../labels.json", import.meta.url), "utf8");
   const source = readFileSync(new URL("../journal-summary.mjs", import.meta.url), "utf8");
   const base = homedir() + "/apps/hawks-calendar";
   const body = execFileSync(process.execPath,
     ["--env-file=" + base + "/calendar.env", "--input-type=module", "-"], {
       cwd: base + "/current", env: { HOME: homedir(), TZ: "Asia/Taipei" },
-      input: 'process.argv[2]=' + JSON.stringify(labels) + ';process.argv[3]="public";\n' + source,
+      input: source,
       encoding: "utf8", timeout: 15000, maxBuffer: 32768, stdio: "pipe",
     });
   const {days, issues} = JSON.parse(body);

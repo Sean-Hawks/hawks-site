@@ -6,10 +6,10 @@ import { unseal } from "./server/google.ts";
 import { journalDay, shift } from "./src/domain.ts";
 import { wakingOn, sleepMinutes } from "./src/sleep.ts";
 import { durationMs, intervals } from "./src/focus.ts";
-import { skillTree, skillsFor } from "./src/skills.ts";
+import { displayName, shareable } from "./src/visibility.ts";
 import { chapters } from "./src/book.ts";
 
-const approved = new Map(JSON.parse(process.argv[2] || "[]"));
+
 const labels = new Map(Object.entries({
   game: "遊戲", anime: "動畫", film: "電影", drive: "交通", dailylog: "生活",
   build: "開發", post: "寫作", idea: "寫作", session: "音樂練習", track: "音樂",
@@ -30,35 +30,36 @@ function cached(type) {
     issues.push(type);
   }
 }
-const nights = cached("sleep")?.sessions || [];
-const stepDays = cached("watch")?.days || {};
+const sharing = store.sharing();
+const nights = sharing.sleep ? cached("sleep")?.sessions || [] : [];
+const stepDays = sharing.steps ? cached("watch")?.days || {} : {};
+const reference = db.prepare(`SELECT
+  json_extract(data,'$.private') private, json_extract(data,'$.hidden') hidden,
+  json_extract(data,'$.archived') archived, json_extract(data,'$.deleted') deleted
+  FROM items WHERE id=?`);
 const visible = `
   NOT coalesce(json_extract(data,'$.hidden'),0)
   AND NOT coalesce(json_extract(data,'$.archived'),0)
   AND NOT coalesce(json_extract(data,'$.deleted'),0)`;
 const rows = db.prepare(`
   SELECT json_extract(data,'$.title') title, json_extract(data,'$.day') day,
+         json_extract(data,'$.hawksName') hawksName, json_extract(data,'$.link') link,
+         json_extract(data,'$.project') project,
          json_extract(data,'$.topic') topic, json_extract(data,'$.slot') slot,
          json_extract(data,'$.minutes') minutes, json_extract(data,'$.approximate') approximate,
-         json_extract(data,'$.origin') origin, json_extract(data,'$.related') related,
+         json_extract(data,'$.origin') origin,
          json_extract(data,'$.fields.專注區段') spans
   FROM items WHERE json_extract(data,'$.kind')='activity' AND ${visible}
+  AND json_type(data,'$.hawksPublic')='true'
   AND NOT coalesce(json_extract(data,'$.private'),0)
   AND json_extract(data,'$.day') BETWEEN ? AND ?
-  ORDER BY day, slot`).all(start,today).map(row=>({
-    ...row, kind:"activity", related:row.related ? JSON.parse(row.related):[],
-    fields:{專注區段:row.spans}, minutes:row.minutes ?? undefined,
-    name:approved.get(row.slot + ":" + row.title)
+  ORDER BY day, slot`).all(start,today)
+  .filter(row => shareable({...row,kind:"activity"}, id => reference.get(id)))
+  .map(row=>({
+    kind:"activity", day:row.day, topic:row.topic, slot:row.slot,
+    approximate:row.approximate, origin:row.origin, fields:{專注區段:row.spans},
+    minutes:row.minutes ?? undefined, name:displayName(row)
   }));
-// CLD creates skill definitions as private settings. Read the tree only for the
-// owner's local view. Do not select goals, notes or pending tasks.
-const skills = process.argv[3] === "public" ? [] : db.prepare(`
-  SELECT json_extract(data,'$.id') id, json_extract(data,'$.title') title,
-         json_extract(data,'$.topic') topic, json_extract(data,'$.slot') slot,
-         json_extract(data,'$.link') link, json_extract(data,'$.status') status
-  FROM items WHERE json_extract(data,'$.kind')='settings'
-  AND json_extract(data,'$.category')='topic-skill' AND ${visible}`).all()
-  .map(skill=>({...skill,kind:"settings",category:"topic-skill"}));
 db.exec("COMMIT");
 db.close();
 
@@ -67,7 +68,7 @@ for(let index=0;index<7;index++) {
   const date = shift(start,index);
   const groups = new Map();
   const steps = stepDays[date]?.steps;
-  const sleep = sleepMinutes(nights,date);
+  const sleep = sharing.sleep ? sleepMinutes(nights,date) : undefined;
   const sessions = wakingOn(nights,date);
   const naps = sessions.filter(s=>s.nap).length;
   const metrics = {steps,sleep,naps,napOnly:naps>0 && naps===sessions.length,sessions:0};
@@ -96,8 +97,7 @@ for(let index=0;index<7;index++) {
   });
 }
 
-// Use CLD's own parent and explicit/slot attribution rules. Each node's logs
-// already include descendants. Never sum those logs again at the parent.
+// Derive practice only from the same public activities as the daily totals.
 const detail = items=>items.map(r=>{
   const parts = intervals(r);
   return {date:r.day, minutes:r.minutes, approximate:Boolean(r.approximate),
@@ -105,18 +105,7 @@ const detail = items=>items.map(r=>{
 });
 const branches = [];
 const topics = new Map(chapters([]).map(c=>[c.id,c.title]));
-for (const skill of skills) if(!topics.has(skill.topic)) topics.set(skill.topic,"自訂主題");
 for(const [topic,label] of topics) {
-  const definitions = skillsFor(skills,topic);
-  if (definitions.length) {
-    const tree = skillTree(definitions,rows,today);
-    const nodes = parent=>(tree.children.get(parent)||[]).map(s=>({
-      name:s.title, done:s.status==="done", activity:detail(tree.logs.get(s.id)||[]),children:nodes(s.id)
-    }));
-    branches.push({topic,label,derived:false,nodes:nodes("")});
-    continue;
-  }
-  // With no saved nodes, show a clearly separate activity-based view.
   const practice = rows.filter(r=>r.topic===topic && ["session","build","log","grammar","phrase","practice","reading","run","band","demo"].includes(r.slot));
   if (!practice.length) continue;
   const nodes = Array.from(Map.groupBy(practice,r=>r.name||labels.get(r.slot)), ([name,items])=>({

@@ -25,7 +25,6 @@ export async function loadPersonalPreview(): Promise<Snapshot> {
 
 async function readSummary(host: string): Promise<Snapshot> {
   try {
-    const allowed = JSON.parse(process.env.CLD_PREVIEW_LABELS || "[]");
     const script = await readFile(path.join(process.cwd(), "scripts", "journal-summary.mjs"), "utf8");
     const result = await new Promise<string>((resolve, reject) => {
       const child = execFile("ssh", [
@@ -33,7 +32,7 @@ async function readSummary(host: string): Promise<Snapshot> {
         host, "cd ~/apps/hawks-calendar/current && exec ~/apps/hawks-calendar/runtime/node-v24.24.0-linux-x64/bin/node --env-file=$HOME/apps/hawks-calendar/calendar.env --input-type=module -",
       ], { timeout: 10000, maxBuffer: 65536 }, (error, out) => error ? reject(error) : resolve(out));
       child.stdin?.on("error", reject);
-      child.stdin?.end("process.argv[2] = " + JSON.stringify(JSON.stringify(allowed)) + ";\n" + script);
+      child.stdin?.end(script);
     });
     return JSON.parse(result);
   } catch {

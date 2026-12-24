@@ -134,11 +134,10 @@ export default function Dashboard({initial, library, posts}:Props) {
     if (!match || match.series) return [];
     return [{label: work.label, name: work.name, href: bookLink(match.matches[0])}];
   });
-  const named=works.filter(w=>w.name && !w.label.includes(w.name));
   const notes=posts.filter(p=>active.some(d=>d.date===p.date));
   const all=totals(active.flatMap(d=>d.groups));
   const hasSkills = branches.some(b=>!b.derived);
-  if (!days.length && !branches.length) return null;
+  if (!days.length && !branches.length) return <p id="journal" className={s.foot}>近七天沒有公開紀錄。</p>;
   return <section className={s.journal} id="journal" aria-label="生活手帳">
     <div className={s.heading}>
       <h2><InkTitle>Journal</InkTitle> <small>生活手帳</small></h2>
@@ -158,7 +157,7 @@ export default function Dashboard({initial, library, posts}:Props) {
         </time>}
         <Life days={days} current={current} issues={issues}/>
       </div>
-      {!!works.length && <Activities works={named.length ? named : works} links={links} single={active.length===1}/>}
+      {!!works.length && <Activities works={works} links={links} single={active.length===1}/>}
     </div>}
     {all.count>0 && <details className={s.drawer}>
       <summary>活動明細 <small>{all.count} 筆{all.timed>0 && "　·　"+duration(all,true)}</small><Plus aria-hidden size={19}/></summary>

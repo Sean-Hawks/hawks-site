@@ -5,7 +5,7 @@ function count(n) {
 }
 const optional = n => n == null ? undefined : count(n);
 function text(s) {
-  if (typeof s !== "string" || !s.trim() || s.length > 120) throw Error();
+  if (typeof s !== "string" || !s.trim() || Array.from(s).length > 120) throw Error();
   return s;
 }
 function group(g) {
