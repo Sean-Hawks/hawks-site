@@ -1,0 +1,9 @@
+[Unit]
+Description=Publish Hawks journal summary
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/apps/hawks-stats
+ExecStart=%h/apps/hawks-calendar/runtime/node-v24.24.0-linux-x64/bin/node --env-file=%h/apps/hawks-stats/.env.stats %h/apps/hawks-journal/scripts/wsl/journal.mjs
+UMask=0077
+NoNewPrivileges=true

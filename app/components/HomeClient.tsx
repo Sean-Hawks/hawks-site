@@ -154,7 +154,7 @@ export default function HomeClient({
           </aside>
           <div className="home-stream">
             <ConsoleContentIndex metrics={metrics} />
-            {journal.length>0 && <DailyPrint days={journal}/>}
+            <DailyPrint days={journal}/>
 
             <section id="console-writing" className="home-writing" aria-labelledby="writing-title">
               <div className="panel-heading">

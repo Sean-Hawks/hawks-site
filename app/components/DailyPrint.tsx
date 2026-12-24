@@ -2,6 +2,7 @@
 
 import { Camera, ChevronLeft, ChevronRight, Layers, X } from "lucide-react";
 import { useState, useMemo, useRef } from "react";
+import { useJournalDays } from "../lib/use-published-journal";
 import { weekDay } from "../lib/journal";
 import { printLayers } from "../lib/print";
 import { useQueryParams } from "../lib/use-query-params";
@@ -21,7 +22,8 @@ export function ReturnToPrint({days}:{days:JournalDay[]}) {
   return <button className={s.back} onClick={()=>toggle(false)}><Layers size={15}/>生活圖譜</button>;
 }
 
-export default function DailyPrint({days,canSwitch=false}:{days:JournalDay[];canSwitch?:boolean}) {
+export default function DailyPrint({days:local,canSwitch=false}:{days:JournalDay[];canSwitch?:boolean}) {
+  const days = useJournalDays(local);
   const {day,select,toggle}=usePrintDay(days);
   const start=useRef<{x:number;y:number} | null>(null);
   if (!day) return null;

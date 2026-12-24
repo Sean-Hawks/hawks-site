@@ -351,7 +351,7 @@ export default function Press({ days }: { days: JournalDay[] }) {
   const artwork = (
     <Artwork
       scatter
-      key={day.date}
+      key={JSON.stringify(day)}
       ascii={!showDetails || ascii}
       day={day}
       active={active}
@@ -545,7 +545,7 @@ export default function Press({ days }: { days: JournalDay[] }) {
             </header>
             <div className={s.enlarged}>
               <Artwork
-                key={day.date}
+                key={JSON.stringify(day)}
                 ascii={ascii}
                 day={day}
                 active={active}

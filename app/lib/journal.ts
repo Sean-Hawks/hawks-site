@@ -37,7 +37,7 @@ export function groupDays(days: JournalDay[], byWork = false) {
 
 export type Work = ReturnType<typeof groupDays>[number];
 export type Book = Pick<LibraryItem, "slug" | "category" | "title" | "image" | "rating" | "note">;
-export function related(work: Work, books: Book[]) {
+export function related<T extends Pick<Book, "category" | "title">>(work: Work, books: T[]) {
   const category = work.label === "遊戲" ? "game" : work.label === "動畫" ? "anime" : work.label === "電影" ? "movie" : undefined;
   if (!category || !work.name) return;
   const name = work.name;
@@ -49,7 +49,7 @@ export function related(work: Work, books: Book[]) {
   const matches = shelf.filter(b => b.title.startsWith(prefix + " "));
   if (matches.length) return {matches, series: true};
 }
-export const bookLink = (book: Book) => "/library/" + book.category + "/?q=" + encodeURIComponent(book.title) + "#item-" + book.slug;
+export const bookLink = (book: Pick<Book, "slug" | "category" | "title">) => "/library/" + book.category + "/?q=" + encodeURIComponent(book.title) + "#item-" + book.slug;
 
 export function elapsed(seconds: number) {
   const hours = Math.floor(seconds / 3600);

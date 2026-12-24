@@ -10,6 +10,7 @@ import type { LibraryItem } from "../data/library";
 import ThemeStyles from "./ThemeStyles";
 import Comments from "./Comments";
 import DailyPrint, { ReturnToPrint, usePrintDay } from "./DailyPrint";
+import { useJournalDays } from "../lib/use-published-journal";
 import type { JournalDay } from "../types/journal";
 import ImdbRating from "../library/ImdbRating";
 
@@ -191,7 +192,8 @@ function SectionTitle({
   );
 }
 
-export default function ClassicHome({ posts, talks, libraryItems, journal }: HomeClientProps) {
+export default function ClassicHome({ posts, talks, libraryItems, journal: local }: HomeClientProps) {
+  const journal = useJournalDays(local);
   const {photos}=usePrintDay(journal);
   const hasPrint=journal.length>0 && !photos;
   const featuredPosts = posts.slice(0, 3);

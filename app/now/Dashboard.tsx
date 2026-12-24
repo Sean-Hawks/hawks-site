@@ -8,11 +8,13 @@ import Link from "next/link";
 import { ArrowUpRight, BookOpen, CalendarDays, Check, Code2, Dumbbell, Gamepad2, MapPin, Piano, Plus, Tv, type LucideIcon } from "lucide-react";
 import { Life, Skills } from "./Life";
 import type { JournalDay, Snapshot } from "../types/journal";
-import { duration, fmt, groupDays, totals, weekDay, type Work } from "../lib/journal";
+import { usePublishedJournal } from "../lib/use-published-journal";
+import { bookLink, related, type Book, duration, fmt, groupDays, totals, weekDay, type Work } from "../lib/journal";
 import { useQueryParams } from "../lib/use-query-params";
 import s from "./now.module.css";
 
-type Props = Snapshot & { links: {label:string; name?:string; href:string}[]; posts: ReturnType<typeof journalNote>[] };
+type EntryLink = {label:string; name?:string; href:string};
+type Props = { initial: Snapshot; library: Pick<Book, "slug" | "category" | "title">[]; posts: ReturnType<typeof journalNote>[] };
 const topics: Record<string, {icon:LucideIcon; verb:string; color:number}> = {
   "遊戲": {icon:Gamepad2,verb:"最近在玩",color:0},
   "音樂練習": {icon:Piano,verb:"最近在練",color:2},
@@ -91,7 +93,7 @@ function Calendar({days, selected, choose}:{days:JournalDay[];selected:string;ch
   </section>;
 }
 
-function Activities({works, links, single}: {works:Work[]; links:Props["links"]; single:boolean}) {
+function Activities({works, links, single}: {works:Work[]; links:EntryLink[]; single:boolean}) {
   return <ul className={s.activities} aria-label="手帳活動">
     {works.map(work=>{
       const link=links.find(item=>item.label===work.label && item.name===work.name);
@@ -107,20 +109,33 @@ function Activities({works, links, single}: {works:Work[]; links:Props["links"];
   </ul>;
 }
 
-export default function Dashboard({days, branches, issues, links, posts}:Props) {
+export default function Dashboard({initial, library, posts}:Props) {
+  const local = !!(initial.days.length || initial.branches.length);
+  const published = usePublishedJournal(!local);
+  const journal = local ? initial : published;
+  const ready = !!journal;
   const [params,update]=useQueryParams();
   // The journal streams in after the browser attempts its initial fragment jump.
   useEffect(() => {
-    if (window.location.hash === "#journal" && window.scrollY === 0) {
+    if (ready && window.location.hash === "#journal" && window.scrollY === 0) {
       document.getElementById("journal")?.scrollIntoView({ behavior: "instant" });
     }
-  }, []);
+  }, [ready]);
+  if (!journal) return <p className={s.foot} role="status">
+    {journal === null ? "手帳暫時無法讀取。" : "正在讀取手帳…"}
+  </p>;
+  const {days, branches, issues} = journal;
   const choose=(date:string)=>update({day:date||null});
   const current=days.find(d=>d.date===params.get("day"));
   const active=current?[current]:days;
   const works=groupDays(active,true);
+  const links = works.flatMap(work => {
+    const match = related(work, library);
+    if (!match || match.series) return [];
+    return [{label: work.label, name: work.name, href: bookLink(match.matches[0])}];
+  });
   const named=works.filter(w=>w.name && !w.label.includes(w.name));
-  const notes=posts.filter(p=>!current||p.date===current.date);
+  const notes=posts.filter(p=>active.some(d=>d.date===p.date));
   const all=totals(active.flatMap(d=>d.groups));
   const hasSkills = branches.some(b=>!b.derived);
   if (!days.length && !branches.length) return null;

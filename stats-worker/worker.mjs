@@ -1,3 +1,5 @@
+import { publicJournal } from "./journal.mjs";
+
 const names = ["Spotify", "stats.fm", "Nintendo", "Steam"];
 function validate(input) {
   const platforms = {};
@@ -30,7 +32,10 @@ function validate(input) {
 
 const worker = {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== "/v1/stats")
+    const path = new URL(request.url).pathname;
+    const journal = path === "/v1/journal";
+    const key = journal ? "journal:v1" : "current";
+    if (!journal && path !== "/v1/stats")
       return new Response(null, { status: 404 });
     if (request.method === "PUT") {
       if (
@@ -42,20 +47,22 @@ const worker = {
         return new Response(null, { status: 413 });
       let value;
       try {
-        value = validate(await request.json());
+        value = (journal ? publicJournal : validate)(await request.json());
       } catch {
         return new Response(null, { status: 400 });
       }
-      await env.STATS.put("current", JSON.stringify(value));
+      if (journal) await env.STATS.put(key, JSON.stringify(value), { expirationTtl: 86400 });
+      else await env.STATS.put(key, JSON.stringify(value));
       return new Response(null, { status: 204 });
     }
     if (request.method !== "GET") return new Response(null, { status: 405 });
-    const snapshot = await env.STATS.get("current");
+    const snapshot = await env.STATS.get(key);
     return new Response(snapshot, {
       status: snapshot ? 200 : 503,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Access-Control-Allow-Origin": "*",
+        ...(journal && { "X-Robots-Tag": "noindex" }),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": snapshot ? "public, max-age=60" : "no-store",
       },

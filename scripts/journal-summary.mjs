@@ -52,7 +52,7 @@ const rows = db.prepare(`
   }));
 // CLD creates skill definitions as private settings. Read the tree only for the
 // owner's local view. Do not select goals, notes or pending tasks.
-const skills = db.prepare(`
+const skills = process.argv[3] === "public" ? [] : db.prepare(`
   SELECT json_extract(data,'$.id') id, json_extract(data,'$.title') title,
          json_extract(data,'$.topic') topic, json_extract(data,'$.slot') slot,
          json_extract(data,'$.link') link, json_extract(data,'$.status') status

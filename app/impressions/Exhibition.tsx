@@ -3,6 +3,7 @@
 import { useMemo, useRef, type CSSProperties } from "react";
 import type { LibraryItem } from "../data/library";
 import type { Post, Talk } from "../types";
+import { useJournalDays } from "../lib/use-published-journal";
 import type { JournalDay } from "../types/journal";
 import Header from "../components/Header";
 import { usePrintDay } from "../components/DailyPrint";
@@ -18,7 +19,8 @@ import s from "./edition.module.css";
 export type HomeData = { journal: JournalDay[]; posts: Post[]; talks: Talk[]; libraryItems: LibraryItem[] };
 
 export default function Exhibition(props: HomeData) {
-  const { journal, posts, talks, libraryItems } = props;
+  const { posts, talks, libraryItems } = props;
+  const journal = useJournalDays(props.journal);
   const plates = useMemo<JournalDay[]>(() => {
     if (journal.length) return journal;
     const date = [...posts, ...talks, ...libraryItems]

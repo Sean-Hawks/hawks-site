@@ -53,11 +53,13 @@ export default function Terminal({
   const meter = useRef<HTMLSpanElement>(null);
   const [paused, setPaused] = useState(false);
   const current = useRef(day);
+  const redraw = useRef<(() => void) | null>(null);
   const stopped = useRef(false);
   const automatic = useRef<boolean | null>(null);
   const rows = day ? printLayers(day, "en") : contents;
   useLayoutEffect(() => {
     current.current = day;
+    redraw.current?.();
   }, [day]);
 
   useLayoutEffect(() => {
@@ -250,6 +252,13 @@ export default function Terminal({
     }
     const skipButton = win.querySelector("." + s.skip)!;
     const down = win.querySelector("." + s.down)!;
+    redraw.current = () => {
+      if (!active) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      plate = undefined;
+      show();
+    };
     const pauseButton = win.querySelector("." + s.pause)!;
     const query = new URLSearchParams(location.search);
     if (
@@ -271,6 +280,7 @@ export default function Terminal({
     surface.addEventListener("click", advance);
     reduced.addEventListener("change", motion);
     return () => {
+      redraw.current = null;
       window.removeEventListener("resize", size);
       window.removeEventListener("scroll", sync);
       window.removeEventListener(replayEvent, replay);
