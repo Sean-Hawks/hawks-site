@@ -174,8 +174,32 @@ export default function Terminal({
       prev = performance.now();
       tick(prev);
     }
+    // Keep one upward swipe (including its momentum) on the page side of
+    // the sticky hero. Only a new gesture at the hero may rewind the opening.
+    let homeStop: "free" | "below" | "held" = "free";
+    let lastWheel = -Infinity;
+    function beginGesture() {
+      if (homeStop === "held") homeStop = "free";
+    }
+    function wheel(e: WheelEvent) {
+      if (!distance || e.ctrlKey || e.deltaY >= 0) return;
+      const now = performance.now();
+      if (now - lastWheel > 160) beginGesture();
+      lastWheel = now;
+    }
     function sync() {
-      if (distance && window.scrollY < distance - 0.5) {
+      const y = window.scrollY;
+      if (distance && y > distance + 0.5) {
+        homeStop = "below";
+      } else if (homeStop === "below") {
+        homeStop = "held";
+        lastWheel = performance.now();
+      }
+      if (distance && y < distance - 0.5) {
+        if (homeStop === "held") {
+          scrollTo(distance, true);
+          return;
+        }
         if (!active) show();
         else request();
       } else if (active) release();
@@ -209,6 +233,8 @@ export default function Terminal({
         distance = rail.offsetHeight;
         scrollTo(distance, true);
       }
+      if (window.scrollY > distance) scrollTo(distance, true);
+      homeStop = "free";
       scrollTo(0);
       sync();
     }
@@ -226,6 +252,9 @@ export default function Terminal({
       request();
     }
     function key(e: KeyboardEvent) {
+      if (!e.repeat && (["ArrowUp", "PageUp", "Home"].includes(e.key) || (e.shiftKey && e.key === " "))) {
+        beginGesture();
+      }
       if (!active || e.metaKey || e.altKey || e.ctrlKey) return;
       if (e.key === "Escape") {
         e.preventDefault();
@@ -270,6 +299,8 @@ export default function Terminal({
     delete root.dataset.opening;
     window.addEventListener("resize", size);
     window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("wheel", wheel, { passive: true });
+    window.addEventListener("pointerdown", beginGesture, { passive: true });
     window.addEventListener(replayEvent, replay);
     window.addEventListener("keydown", key);
     win.addEventListener("pointermove", point);
@@ -283,6 +314,8 @@ export default function Terminal({
       redraw.current = null;
       window.removeEventListener("resize", size);
       window.removeEventListener("scroll", sync);
+      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("pointerdown", beginGesture);
       window.removeEventListener(replayEvent, replay);
       window.removeEventListener("keydown", key);
       win.removeEventListener("pointermove", point);
