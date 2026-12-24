@@ -317,6 +317,11 @@
   opacity: var(--scatter, 0);
   pointer-events: none;
 }
+.drift canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 .edition[data-display="dark"] .drift {
   filter: brightness(1.85) saturate(0.8);
 }
@@ -353,7 +358,7 @@
   position: absolute;
   inset: 0 auto auto 0;
   width: 200%;
-  transform: translate(var(--lens, -25%, -25%));
+  transform: translate(-25%, -25%);
 }
 .artwork[data-zoom="true"] .core {
   font-size: min(9vw, 68px);
@@ -370,10 +375,9 @@
 }
 .platen {
   transition: transform 0.7s cubic-bezier(0.16, 0.6, 0.28, 1);
-  transform: var(--tilt, none);
 }
 .turn {
-  transform: rotate(var(--turn, 0deg));
+  transform: rotate(0deg);
   transition: transform 0.36s ease-out;
 }
 .artwork:active .turn {
@@ -885,7 +889,7 @@
     animation: none;
   }
   .platen {
-    transform: none;
+    transform: none !important;
   }
   .turn,
   .days svg,

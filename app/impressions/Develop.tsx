@@ -73,10 +73,9 @@ function PrintImage({ retain }: { retain: boolean }) {
     let rendered = "";
     function draw() {
       if (!image.complete) return;
-      const key = retain
-        ? [image.currentSrc, canvas.clientWidth, canvas.clientHeight, devicePixelRatio].join(":")
-        : "";
-      if (key && key === rendered) return;
+      // Image load and the initial ResizeObserver notification often coincide.
+      const key = [image.currentSrc, canvas.clientWidth, canvas.clientHeight, devicePixelRatio].join(":");
+      if (key === rendered) return;
       try {
         if (raster(image, canvas)) {
           frame.dataset.ink = "true";
@@ -107,6 +106,7 @@ function PrintImage({ retain }: { retain: boolean }) {
         } else {
           resize.disconnect();
           // Release the backing store on long galleries.
+          rendered = "";
           delete frame.dataset.ink;
           canvas.width = canvas.height = 0;
           image.removeEventListener("load", draw);

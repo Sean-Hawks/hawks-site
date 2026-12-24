@@ -51,7 +51,7 @@
   height: max(225svh, 1550px);
   pointer-events: none;
 }
-.screen {
+.screen[data-mask="true"] {
   mask-image: radial-gradient(
     circle at var(--x) var(--y),
     transparent var(--radius),

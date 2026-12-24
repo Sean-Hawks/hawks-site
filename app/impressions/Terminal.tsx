@@ -2,7 +2,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { JournalDay } from "../types/journal";
 import { printLayers } from "../lib/print";
-import { field, samplePlate } from "./terminal-print";
+import { printSurface } from "./print-surface";
+import { openingScene, samplePlate } from "./terminal-print";
 import s from "./terminal.module.css";
 import page from "./edition.module.css";
 
@@ -49,7 +50,7 @@ export default function Terminal({
 }) {
   const track = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const [paused, setPaused] = useState(false);
   const current = useRef(day);
@@ -79,16 +80,28 @@ export default function Terminal({
       lastDraw = 0,
       progress = -1,
       version = 0;
-    let draw: ReturnType<typeof field> | undefined, target: DOMRect, plate: Uint8ClampedArray | undefined;
+    let painter: ReturnType<typeof printSurface> | undefined;
+    let target: DOMRect, plate: Uint8ClampedArray | undefined;
+    let width = 0,
+      height = 0,
+      ratio = 0;
+    let sceneDay: JournalDay | undefined;
     const pointer = { x: -1, y: -1 },
       mouse = { x: -1, y: -1 };
 
-    function paint() {
-      if (!draw) return;
+    let complete = false;
+    function paint(moved: boolean) {
+      if (!painter) return;
       const t = progress;
       const zoom = ease((t - 0.035) / 0.63);
+      // Once fully zoomed, only the circular reveal changes.
+      if (zoom < 1 || !complete) {
+        painter.draw({ kind: "opening", time: clock, pointer, exit: zoom, target, pixels: plate });
+        complete = zoom === 1;
+      }
+      if (!moved) return;
       win.dataset.revealing = String(t > 0.74);
-      draw(clock, pointer, zoom, target, plate);
+      win.dataset.mask = String(t > 0.59);
       const radius = Math.hypot(
         Math.max(target.x + target.width / 2, innerWidth - target.x - target.width / 2),
         Math.max(target.y + target.height / 2, innerHeight - target.y - target.height / 2),
@@ -111,9 +124,10 @@ export default function Terminal({
       prev = now;
       const t = Math.min(1, Math.max(0, window.scrollY / distance));
       if (t !== progress || (!stopped.current && t < 0.67 && now - lastDraw >= 30)) {
+        const moved = t !== progress;
         progress = t;
         lastDraw = now;
-        paint();
+        paint(moved);
       }
       frame = active && !stopped.current && t < 0.67 ? requestAnimationFrame(tick) : 0;
     }
@@ -129,18 +143,33 @@ export default function Terminal({
       win.hidden = true;
       home.inert = false;
       if (focused) home.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
-      draw = undefined;
+      painter?.dispose();
+      painter = undefined;
       plate = undefined;
-      surface.width = surface.height = 0;
     }
     function measure() {
       target = hero().getBoundingClientRect();
       const selected = current.current;
-      draw = field(
-        surface,
-        selected ? printLayers(selected) : [],
-        selected ? Number(selected.date.slice(-2)) : 0,
-      );
+      const w = win.clientWidth,
+        h = win.clientHeight;
+      if (!painter || width !== w || height !== h || ratio !== devicePixelRatio || sceneDay !== selected) {
+        painter?.dispose();
+        if (sceneDay !== selected) plate = undefined;
+        width = w;
+        height = h;
+        ratio = devicePixelRatio;
+        sceneDay = selected;
+        painter = printSurface(
+          surface,
+          openingScene(
+            w,
+            h,
+            selected ? printLayers(selected) : [],
+            selected ? Number(selected.date.slice(-2)) : 0,
+          ),
+        );
+      }
+      complete = false;
       win.style.setProperty("--x", target.x + target.width / 2 + "px");
       win.style.setProperty("--y", target.y + target.height / 2 + "px");
       progress = -1;
@@ -165,6 +194,7 @@ export default function Terminal({
           .then((data) => {
             if (id !== version) return;
             plate = data;
+            complete = false;
             progress = -1;
             request();
           })
@@ -214,6 +244,7 @@ export default function Terminal({
         else request();
       } else if (active) release();
     }
+    let resizeTimer = 0;
     function size() {
       const last = distance;
       distance = rail.offsetHeight;
@@ -221,7 +252,16 @@ export default function Terminal({
         const y = window.scrollY;
         scrollTo(y >= last ? distance + y - last : (y / last) * distance, true);
       }
-      if (active) measure();
+      // Keep the previous canvas stretched during continuous viewport changes,
+      // including the collapsing browser toolbar on phones.
+      clearTimeout(resizeTimer);
+      if (active) {
+        resizeTimer = window.setTimeout(() => {
+          if (!active) return;
+          measure();
+          request();
+        }, 120);
+      }
       sync();
     }
     let alignFrame = 0;
@@ -331,6 +371,7 @@ export default function Terminal({
     surface.addEventListener("click", advance);
     reduced.addEventListener("change", motion);
     return () => {
+      clearTimeout(resizeTimer);
       cancelAnimationFrame(alignFrame);
       redraw.current = null;
       window.removeEventListener("resize", size);
@@ -355,7 +396,7 @@ export default function Terminal({
       <div className={s.track} hidden ref={track} aria-hidden="true" />
       <script dangerouslySetInnerHTML={{ __html: prepare }} />
       <section ref={screen} className={s.screen} hidden aria-label="Hawks 開場" tabIndex={-1}>
-        <canvas ref={canvas} aria-hidden="true" />
+        <div ref={canvas} aria-hidden="true" />
         <div className={s.overlay} data-stopped={paused}>
           <header>
             <strong>hawks.tw</strong>

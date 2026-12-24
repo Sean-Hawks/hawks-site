@@ -70,7 +70,13 @@ function Artwork({
   scatter?: boolean;
 }) {
   const layers = useMemo(() => printLayers(day), [day]);
-  const press = useRef<HTMLDivElement>(null);
+  const platen = useRef<HTMLDivElement>(null);
+  const rotation = useRef<HTMLDivElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    lens.current?.style.removeProperty("transform");
+    platen.current?.style.removeProperty("transform");
+  }, [zoom]);
   const drag = useRef<{ x: number; y: number; angle: number } | null>(null);
   const turn = useRef(0);
   const position = (e: PointerEvent<HTMLDivElement>) => {
@@ -81,7 +87,6 @@ function Artwork({
   };
   return (
     <div
-      ref={press}
       className={s.artwork}
       data-zoom={zoom}
       role="img"
@@ -99,32 +104,30 @@ function Artwork({
         const { x, y, angle } = position(e);
         if (zoom) {
           const percent = (n: number) => Math.max(0, Math.min(100, 50 + n * 100));
-          e.currentTarget.style.setProperty("--lens", -percent(x) / 2 + "%, " + -percent(y) / 2 + "%");
+          lens.current!.style.transform = "translate(" + -percent(x) / 2 + "%, " + -percent(y) / 2 + "%)";
         } else if (drag.current) {
           const delta = angle - drag.current.angle;
           turn.current += ((delta + 540) % 360) - 180;
-          e.currentTarget.style.setProperty("--turn", turn.current + "deg");
+          rotation.current!.style.transform = "rotate(" + turn.current + "deg)";
           drag.current = { x, y, angle };
         } else if (e.pointerType === "mouse") {
-          e.currentTarget.style.setProperty(
-            "--tilt",
-            "rotateX(" + -y * 15 + "deg) rotateY(" + x * 15 + "deg)",
-          );
+          // Keep pointer updates on the moving layer, not every SVG descendant.
+          platen.current!.style.transform = "rotateX(" + -y * 15 + "deg) rotateY(" + x * 15 + "deg)";
         }
       }}
       onLostPointerCapture={() => {
         drag.current = null;
       }}
-      onPointerLeave={() => press.current?.style.removeProperty("--tilt")}
+      onPointerLeave={() => platen.current?.style.removeProperty("transform")}
       onDoubleClick={() => {
         turn.current = 0;
-        press.current?.style.removeProperty("--turn");
+        rotation.current?.style.removeProperty("transform");
       }}
     >
-      <div className={s.lens}>
+      <div ref={lens} className={s.lens}>
         <Register />
-        <div className={s.platen}>
-          <div className={s.turn}>
+        <div ref={platen} className={s.platen}>
+          <div ref={rotation} className={s.turn}>
             <div className={s.spin} data-paused={paused} data-ascii={ascii}>
               <Bloom layers={layers} active={active} date={day.date} />
               {(scatter || ascii) && <GlyphPlate active={active} />}
