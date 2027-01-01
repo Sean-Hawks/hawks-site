@@ -11,7 +11,7 @@ bannerCaption:
   subtitle: 特選上機考實錄
 tags:
   - "#blog"
-status: unlisted
+status: published
 series: special-admissions
 seriesOrder: 2
 ---

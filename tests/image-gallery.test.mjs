@@ -57,16 +57,16 @@ for (const variant of ['default', 'talk', 'libraryReview']) {
 test('admission results reuse score headings on mobile and keep empty scores empty', () => {
   const content = [
     ':::admission-results',
-    '| 系組 | 結果 | 初試／門檻 | 複試 | 總分 |',
-    '|---|---|---|---|---|',
-    '| [校系](/blog/example/) | 初試未通過 | **81** / 88 | | |',
+    '| 系組 | 結果 | 初試 | 門檻 | 分差 | 複試 | 總分 |',
+    '|---|---|---|---|---|---|---|',
+    '| [校系](/blog/example/) | 初試未通過 | **81** | 88 | −7 | | |',
     ':::',
   ].join('\n');
   const html = renderToStaticMarkup(React.createElement(MarkdownContent, { content }));
   assert.match(html, /class="admission-results"/);
   assert.match(html, /<td><a href="\/blog\/example\/"/);
   assert.match(html, /<td>初試未通過<\/td>/);
-  assert.match(html, /<td data-label="初試／門檻"><strong>81<\/strong> \/ 88<\/td>/);
+  assert.match(html, /<td data-label="初試"><strong>81<\/strong><\/td><td data-label="門檻">88<\/td><td data-label="分差">−7<\/td>/);
   assert.match(html, /<td data-label="複試"><\/td><td data-label="總分"><\/td>/);
 });
 

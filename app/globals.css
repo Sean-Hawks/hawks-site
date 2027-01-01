@@ -2303,6 +2303,26 @@ html {
   white-space: nowrap;
 }
 
+.admission-results td[data-label] em {
+  font-style: normal;
+}
+
+.admission-results td:nth-child(6) {
+  word-break: keep-all;
+}
+
+.admission-results .article-table tbody tr:has(mark) {
+  --table-row-background: color-mix(in srgb, rgb(var(--accent)) 8%, rgb(var(--panel)));
+  --result-stripe: inset 3px 0 rgb(var(--accent));
+}
+
+.admission-results td mark {
+  background: transparent;
+  color: rgb(var(--accent));
+  font-weight: 750;
+  white-space: nowrap;
+}
+
 @container (width < 42rem) {
   .admissions-prose .article-table {
     font-size: 0.875rem;
@@ -2315,7 +2335,52 @@ html {
   .admissions-prose .article-table tr > :first-child:nth-last-child(2) {
     width: 37%;
   }
+}
 
+@container (width >= 38rem) {
+  .admission-results td:first-child a strong,
+  .admission-results td:nth-child(2) strong {
+    white-space: nowrap;
+  }
+
+  .admission-results .article-table td:last-child:has(em) {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .admission-results td:last-child strong {
+    font-size: 0.9375rem;
+  }
+
+  .admission-results td:last-child em::before {
+    content: "\A";
+    white-space: pre;
+  }
+
+  .admission-results td:first-child {
+    box-shadow: var(--result-stripe, none);
+  }
+
+  .admission-results .article-table :is(th, td) {
+    padding-inline: clamp(0.25rem, 3cqi - 0.9rem, 0.5rem);
+  }
+
+  .admission-results .article-table tr > :nth-child(n + 3) {
+    text-align: end;
+  }
+
+  .admission-results .article-table tr > :nth-child(6) {
+    text-align: start;
+    width: 16%;
+  }
+
+  .admission-results td:empty::before {
+    content: "—";
+    opacity: 0.55;
+  }
+}
+
+@container (width < 38rem) {
   .admission-results :is(table, tbody) {
     display: block;
   }
@@ -2330,15 +2395,16 @@ html {
 
   .admission-results tbody tr {
     display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: baseline;
-    gap: 0.25rem 0.5rem;
-    padding: 0.875rem 4cqi;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    row-gap: 0.75rem;
+    padding: 1rem clamp(0.625rem, 4cqi, 1.25rem);
     background: var(--table-row-background);
+    box-shadow: var(--result-stripe, none);
   }
 
   .admission-results tbody tr + tr {
-    border-block-start: 1px solid rgb(var(--line) / 0.12);
+    border-block-start: 1px solid rgb(var(--line) / 0.14);
   }
 
   .admissions-prose .admission-results .article-table tbody tr td {
@@ -2347,43 +2413,68 @@ html {
     background: transparent;
   }
 
+  .admission-results td:first-child {
+    grid-column: span 2;
+  }
+
   .admission-results td:first-child a strong {
-    font-size: 1rem;
+    font-size: clamp(0.875rem, 5.5cqi, 1rem);
     font-weight: 700;
   }
 
   .admission-results td:nth-child(2) {
-    align-self: center;
-  }
-
-  .admission-results td:nth-child(2),
-  .admission-results td:nth-child(5) {
     text-align: end;
-  }
-
-  .admission-results td:nth-child(3) {
-    grid-column: 1 / -1;
+    white-space: nowrap;
+    justify-self: end;
   }
 
   .admission-results td:empty {
     display: none;
   }
 
-  .admission-results td[data-label]::before {
+  .admission-results td[data-label]:not(:empty) {
+    display: grid;
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    row-gap: 0.125rem;
+    text-align: center;
+    font-size: 0.9375rem;
+    font-weight: 550;
+    color: rgb(var(--text));
+  }
+
+  .admission-results td[data-label]:not(:has(em))::before,
+  .admission-results td:last-child[data-label]::before {
     content: attr(data-label);
-    margin-inline-end: 0.5em;
-    font-size: 0.875em;
-    opacity: 0.85;
+  }
+
+  .admission-results td[data-label]::before,
+  .admission-results td[data-label] em {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: rgb(var(--muted));
+  }
+
+  /* 複試有筆試和面試時，兩個項目各佔一格。 */
+  .admission-results td:nth-child(6):has(em + em) {
+    grid-column: span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admission-results td:last-child {
+    grid-column: 3;
+  }
+
+  /* 正取線和分差跟總分同列，與初試成績分開。 */
+  .admission-results td:last-child:has(em) {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @container (width < 17rem) {
   .admissions-prose .article-table {
     font-size: 0.8125rem;
-  }
-
-  .admission-results td:first-child a strong {
-    font-size: 0.875rem;
   }
 
   .admissions-prose .article-table :is(th, td) {

@@ -187,6 +187,11 @@ const remarkAdmonitions: Plugin = () => {
         return;
       }
 
+      if (node.type === "textDirective" && node.name === "highlight") {
+        data.hName = "mark";
+        return;
+      }
+
       if (node.type === "textDirective" && node.name === "enrolled") {
         data.hName = "mark";
         data.hProperties = { className: ["article-enrolled"] };
