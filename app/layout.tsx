@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { feedChannels } from "./lib/feed-channels";
+import VisitorAnalytics from "./components/VisitorAnalytics";
 import CloudflareAnalytics from "./components/CloudflareAnalytics";
 import ConsoleCommandMenu from "./components/ConsoleCommandMenu";
 import ConsoleSurfaceEffects from "./components/ConsoleSurfaceEffects";
@@ -127,6 +128,7 @@ export default function RootLayout({
         <ConsoleCommandMenu />
         <ConsoleSurfaceEffects />
         <CloudflareAnalytics />
+        {process.env.NODE_ENV === "production" && <VisitorAnalytics />}
       </body>
     </html>
   );

@@ -28,6 +28,14 @@
         "limit": 60,
         "period": 60
       }
+    },
+    {
+      "name": "VIEW_LIMIT",
+      "namespace_id": "47104",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
     }
   ],
   "d1_databases": [

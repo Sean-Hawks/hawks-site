@@ -1,8 +1,17 @@
 # 網站流量紀錄
 
-hawks.tw 沿用 Cloudflare Web Analytics，查看瀏覽趨勢、熱門頁面、流量來源與載入品質。網站原本已有公開的 beacon token；這次整理載入條件與操作方式，沒有另外加入一套追蹤服務。
+hawks.tw 沿用 Cloudflare Web Analytics，查看瀏覽趨勢、熱門頁面、流量來源與載入品質。另由私人後台接收訪客主動同意後的瀏覽明細，兩者分開計算。
 
 載入設定在 [`CloudflareAnalytics.tsx`](../app/components/CloudflareAnalytics.tsx)。只有正式建置（`NODE_ENV=production`）且網址來源精確為 `https://hawks.tw` 時才載入 beacon，同一頁只初始化一次。本機開發、`localhost` 的正式建置預覽，以及其他預覽網域都不載入。站內換頁由 Cloudflare 原生 SPA 功能處理，網站不另外送出 pageview。[官方 SPA 說明](https://developers.cloudflare.com/web-analytics/get-started/web-analytics-spa/)
+
+## 私人訪客明細
+
+在[私人流量後台](https://hawks-analytics.sean-hawks.workers.dev/)登入後，開啟「訪客明細」。這裡保留最近 90 個台灣日（含今天）的紀錄，無法回填先前的造訪。只有正式站經同意後才啟用，首頁頁尾「流量隱私設定」可變更選擇。關閉會移除本機代碼，已送出的明細依原期限清除。拒絕時只保留偏好，關閉提示不等於同意。瀏覽器啟用 GPC、DNT 或無法儲存偏好時不收集明細。
+
+- 隨機瀏覽器代碼有效 90 天，過期後重新詢問。不同瀏覽器、清除網站資料或換裝置可能讓同一人分成多列。未同意者與不執行 JavaScript 的機器人不會出現。
+- 記錄路徑、來源主機名、時間、推估地區與裝置。排除查詢字串、片段和完整來源網址，不串接留言、收藏或愛心資料。只在路徑改變時計新頁，重新整理也會計一次。
+- 每 30 秒、切至背景或離開時回報同頁的累積前景時間及畫面下緣最遠百分比。前景時間包含掛著分頁的時間，背景暫停。頁面停在前景不代表有閱讀，整頁可見時也可能直接顯示 100%。突然關頁或網路阻擋可能漏記。
+- 實作見 [VisitorAnalytics](../app/components/VisitorAnalytics.tsx)、[瀏覽器端事件](../app/lib/visitor-analytics.ts) 和 [Worker](../analytics-worker/README.md)。
 
 ## 查看統計
 

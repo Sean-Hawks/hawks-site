@@ -1,3 +1,4 @@
+import { AnalyticsSettings } from "../components/VisitorAnalytics";
 import Image from "next/image";
 import Comments from "./Comments";
 import DailyPrint from "./DailyPrint";
@@ -235,6 +236,7 @@ export default function HomeClient({
       <footer className="status-footer">
         <span>© Hawks · hawks.tw</span>
         <div>
+          <AnalyticsSettings />
           <Link href="/timeline/">經歷</Link>
           <Link href="/blogroll/">部落卷</Link>
           <Link href="/subscribe/">RSS ↗</Link>

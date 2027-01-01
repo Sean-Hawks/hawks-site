@@ -1,5 +1,7 @@
 import { DAY, validDay, shiftDay, today, sourceIdentity, runScheduled } from './archive.js';
 
+import { collectView, visitorReport, pruneViews } from './visitors.js';
+
 const security = {
   'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
@@ -22,9 +24,13 @@ export function createHandler({ now = () => Date.now() } = {}) {
   return {
     async fetch(request, env) {
       const url = new URL(request.url);
+      if (url.pathname === '/collect') {
+        try { return await collectView(request, env, now()); }
+        catch { return json({error:'unavailable'},503); }
+      }
       if (!['GET', 'HEAD'].includes(request.method)) return json({ error: 'method_not_allowed' }, 405);
       if (!url.pathname.startsWith('/api/')) {
-        if (!['/', '/app.js', '/report.js', '/page-catalog.js', '/style.css'].includes(url.pathname)) return json({ error: 'not_found' }, 404);
+        if (!['/', '/app.js', '/visitors.js', '/report.js', '/page-catalog.js', '/style.css'].includes(url.pathname)) return json({ error: 'not_found' }, 404);
         const response = await env.ASSETS.fetch(request);
         const headers = new Headers(response.headers);
         for (const [key, value] of Object.entries(security)) headers.set(key, value);
@@ -35,11 +41,12 @@ export function createHandler({ now = () => Date.now() } = {}) {
       if (!await authenticated(request, env.DASHBOARD_TOKEN)) return json({ error: 'unauthorized' }, 401);
       if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return json({ error: 'origin_not_allowed' }, 403);
       if (!env.REPORT_LIMIT || !(await env.REPORT_LIMIT.limit({ key: 'owner-reports' })).success) return json({ error: 'rate_limited' }, 429);
-      if (!['/api/report', '/api/day'].includes(url.pathname)) return json({ error: 'not_found' }, 404);
+      if (!['/api/report', '/api/day', '/api/visitors'].includes(url.pathname)) return json({ error: 'not_found' }, 404);
       try {
         const identity = sourceIdentity(env);
         const source = await env.ANALYTICS_DB.prepare('SELECT identity FROM archive_source WHERE id=1').first();
         if (source && source.identity !== identity) return json({ error: 'archive_source_mismatch' }, 503);
+        if (url.pathname === '/api/visitors') return await visitorReport(env.ANALYTICS_DB, url.searchParams, now(), json);
         if (url.pathname === '/api/day') {
           const day = url.searchParams.get('date');
           if (!validDay(day)) return json({ error: 'invalid_date' }, 400);
@@ -76,7 +83,10 @@ export function createHandler({ now = () => Date.now() } = {}) {
           scheduleConfigured: Boolean(env.CF_ANALYTICS_TOKEN), status });
       } catch { return json({ error: 'archive_unavailable' }, 503); }
     },
-    async scheduled(_controller, env, ctx) { ctx.waitUntil(runScheduled(env)); },
+    async scheduled(_controller, env, ctx) {
+      ctx.waitUntil(runScheduled(env));
+      ctx.waitUntil(pruneViews(env.ANALYTICS_DB, now()));
+    },
   };
 }
 export default createHandler();

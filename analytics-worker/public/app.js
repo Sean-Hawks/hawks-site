@@ -1,3 +1,4 @@
+import { setupVisitors } from './visitors.js';
 import { pageCatalog } from './page-catalog.js';
 import { calendarRows, periodSummary, estimateViews, weeklyComparison, popularRows } from './report.js';
 /* This page deliberately keeps its credential in memory only. */
@@ -12,6 +13,7 @@ async function api(path) {
   if (!response.ok) throw new Error(errors[data.error] || '暫時無法取得資料，請稍後再試。');
   return data;
 }
+const resetVisitors = setupVisitors(api, renderTrend);
 function cell(row, text) { const td = document.createElement('td'); td.textContent = text; row.append(td); }
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -158,7 +160,7 @@ byId('login-form').addEventListener('submit',async event=>{
   const button=event.submitter; button.disabled=true;
   try { await load(); } catch(error) { token=''; message(error.message); } finally { button.disabled=false; }
 });
-byId('logout').addEventListener('click',()=>{ token=''; report=null; detail=null; detailRequest++; reportRequest++; byId('dashboard').hidden=true; byId('login').hidden=false; byId('logout').hidden=true; for(const id of ['pages','sources','months','chart','detail-day','popular-list']) byId(id).replaceChildren(); message('已登出。'); });
+byId('logout').addEventListener('click',()=>{ token=''; report=null; resetVisitors(); detail=null; detailRequest++; reportRequest++; byId('dashboard').hidden=true; byId('login').hidden=false; byId('logout').hidden=true; for(const id of ['pages','sources','months','chart','detail-day','popular-list']) byId(id).replaceChildren(); message('已登出。'); });
 byId('range').addEventListener('submit',async event=>{event.preventDefault();try{await load(byId('from').value,byId('to').value);}catch(error){message(error.message);}});
 byId('all').addEventListener('click',async()=>{try{await load();}catch(error){message(error.message);}});
 byId('year').addEventListener('click',async()=>{try{await load(new Date(Date.now()+8*3600000).getUTCFullYear()+'-01-01');}catch(error){message(error.message);}});

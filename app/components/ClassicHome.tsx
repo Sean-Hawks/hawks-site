@@ -1,5 +1,6 @@
 "use client";
 
+import { AnalyticsSettings } from "../components/VisitorAnalytics";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -614,6 +615,7 @@ export default function ClassicHome({ posts, talks, libraryItems, journal: local
       <footer className="border-t border-[rgb(var(--line)/0.14)] bg-[rgb(var(--panel)/0.5)]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-7 font-mono text-[10px] uppercase tracking-[0.16em] text-[rgb(var(--muted))] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>© {new Date().getFullYear()} Hawks / hawks.tw</span>
+          <AnalyticsSettings />
           <span>End of transmission — for now.</span>
         </div>
       </footer>

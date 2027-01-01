@@ -16,6 +16,34 @@ export const pageCatalog = {
     "title": "關於這個 Blog",
     "kind": "文章"
   },
+  "/talk/2026-12-22/": {
+    "title": "JPOP 的回憶湧現",
+    "kind": "近況"
+  },
+  "/talk/2026-12-07/": {
+    "title": "上次的部落格居然是兩個月以前了！",
+    "kind": "近況"
+  },
+  "/talk/2026-10-09/": {
+    "title": "哈囉，留言系統。",
+    "kind": "近況"
+  },
+  "/talk/2026-10-08/": {
+    "title": "也許你應該要運用 RSS",
+    "kind": "近況"
+  },
+  "/talk/2026-10-07/": {
+    "title": "刪除了 Instagram，然後呢？",
+    "kind": "近況"
+  },
+  "/talk/2026-09-30/": {
+    "title": "硬體總結以及新來的 Macbook Pro M1 Max",
+    "kind": "近況"
+  },
+  "/talk/2026-09-26/": {
+    "title": "開始少用社群媒體",
+    "kind": "近況"
+  },
   "/talk/2026-09-16/": {
     "title": "研讀網路安全！",
     "kind": "近況"

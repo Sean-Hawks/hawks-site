@@ -9,6 +9,41 @@
   </section>
   <p id="message" role="status" aria-live="polite"></p>
   <div id="dashboard" hidden>
+    <nav id="report-tabs" aria-label="報表">
+      <button id="show-summary" type="button" aria-pressed="true">流量總覽</button>
+      <button id="show-visitors" type="button" aria-pressed="false">訪客明細</button>
+    </nav>
+    <section id="visitors" hidden aria-labelledby="visitor-heading">
+      <div class="title-row">
+        <h1 id="visitor-heading">訪客明細</h1>
+        <p id="visitor-count"></p>
+      </div>
+      <form id="visitor-options">
+        <label>從<input type="date" id="visitor-from" required></label>
+        <label>到<input type="date" id="visitor-to" required></label>
+        <label>篩選<select id="visitor-filter"><option value="all">全部訪客</option><option value="returning">跨日回訪</option><option value="mobile">手機</option><option value="people">排除疑似機器人</option><option value="bots">疑似機器人</option></select></label>
+        <label>排序<select id="visitor-sort"><option value="views">瀏覽最多</option><option value="recent">最近造訪</option><option value="days">天數最多</option><option value="time">停留最久</option></select></label>
+        <button type="submit">更新</button>
+        <button type="button" class="secondary" data-period="1">今天</button>
+        <button type="button" class="secondary" data-period="7">近 7 天</button>
+        <button type="button" class="secondary" data-period="30">近 30 天</button>
+      </form>
+      <p class="hint">每列代表一個同意統計的瀏覽器。點開可看閱讀路徑。時間與天數以所選區間的台灣時間計，地區與裝置取自最近一次瀏覽。</p>
+      <p id="visitor-status" role="status"></p>
+      <div class="table-scroll">
+        <table id="visitor-table" aria-label="訪客瀏覽統計" hidden>
+          <thead><tr><th>瀏覽</th><th>天數</th><th>地區</th><th>裝置</th><th>第一次</th><th>最近</th></tr></thead>
+          <tbody id="visitor-rows"></tbody>
+        </table>
+      </div>
+      <div id="visitor-paging" hidden>
+        <button type="button" class="secondary" id="visitor-prev">上一頁</button>
+        <span id="visitor-page"></span>
+        <button type="button" class="secondary" id="visitor-next">下一頁</button>
+      </div>
+      <p class="hint">明細保留 90 天，含今天。推估地區與機器人辨識可能有誤。清除網站資料或更換瀏覽器會產生新代碼，數字無法與總覽直接比對。</p>
+    </section>
+    <div id="summary">
     <div class="title-row"><div><p class="eyebrow">THE LONG VIEW</p><h1>看見每一天的成長。</h1><p class="intro">hawks.tw 的流量筆記，從每日累積到跨年回望。</p></div><button id="export" class="secondary">匯出每日 CSV</button></div>
     <form id="range"><label>從<input type="date" id="from" required></label><label>到<input type="date" id="to" required></label><button type="submit">查看</button><button type="button" id="recent" class="secondary">近 30 天</button><button type="button" id="year" class="secondary">今年</button><button type="button" id="all" class="secondary">全部紀錄</button></form>
     <p id="coverage" class="hint"></p><p id="sync" class="notice" role="status"></p>
@@ -44,6 +79,7 @@
     </section>
     <section class="panel"><div class="title-row"><h2>每日明細</h2><label>日期<select id="detail-day" aria-label="每日明細日期"></select></label><button id="export-day" class="secondary">匯出當日 JSON</button></div><p id="detail-note" class="hint"></p><div class="details"><div><h3>當日熱門頁面</h3><div class="table-scroll"><table><thead><tr><th>路徑</th><th>瀏覽</th></tr></thead><tbody id="pages"></tbody></table></div></div><div><h3>當日來源網站</h3><div class="table-scroll"><table><thead><tr><th>來源</th><th>造訪</th></tr></thead><tbody id="sources"></tbody></table></div></div></div></section>
     <p class="hint">造訪次數不等於不重複人數。資料來自 Cloudflare Web Analytics，排除已辨識的機器人；抽樣、阻擋追蹤與收集延遲都可能影響數值。各明細與總數可能因抽樣而有差異。今天尚未結束，不列入每日歸檔。</p>
+    </div>
   </div>
 </main><footer>HAWKS.TW · 長期保存每日摘要，不保存訪客 IP。</footer>
 </body></html>

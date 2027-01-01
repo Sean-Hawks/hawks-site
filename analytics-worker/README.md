@@ -6,12 +6,21 @@
 
 - 每天台灣時間 04:00（UTC 20:00）歸檔已結束的日子，重查最近三天以吸收延遲資料；每次另補一個歷史缺日。
 - 依 `Asia/Taipei` 的午夜邊界，查詢 `[起日 00:00, 次日 00:00)`。只收指定 account、siteTag、`hawks.tw` hostname、`bot=0`。
-- 保存每日 page views、visits、抽樣倍率、抓取時間、完整頁面路徑與來源主機分組。**Visits 不是不重複訪客**。不收 IP、cookie、訪客 ID、愛心 token 或 referrer 路徑；不另加訪客追蹤器。
+- 保存每日 page views、visits、抽樣倍率、抓取時間、完整頁面路徑與來源主機分組。**Visits 不是不重複訪客**。每日摘要不收 IP、cookie、訪客 ID、愛心 token 或 referrer 路徑。自願分享的訪客明細另存於獨立資料表。
 - 數字沿用 Cloudflare 回傳的估計，不再次乘上 `sampleInterval`。歷史資料可能已被抽樣；各維度的估計總和不保證等於總計。
 - Cloudflare 可查最近約六個月，Dashboard 一次最多看一個月；歸檔可跨年度查看，但無法找回上游已過期的資料。
 - 每個維度以字典順序分頁，最多 5,000 群組／日；達到上限、逾時、上游錯誤或不完整回應都拒絕寫入，顯示失敗，不當成零。日快照上限 1 MiB；超過須調整儲存策略。
 - 單日以一個 D1 row 原子替換，不累加；較舊的並行抓取不能覆蓋較新的版本。已歸檔的歷史日不自動重查，避免被較低精度的歷史抽樣覆蓋。
 - 缺日、抽樣、尚未設定排程憑證、最近失敗或超過 48 小時未同步，都在私人報表顯示。
+
+## 訪客明細
+
+登入後選「訪客明細」，預設近 7 天含今天。依瀏覽數、天數、最近造訪或前景時間排序。篩選依區間內最近一筆裝置和瀏覽器判斷，跨日回訪指至少兩個台灣日期有開啟頁面。展開一列查看閱讀順序。每頁列出 50 個瀏覽器，閱讀路徑每次載入 100 筆。
+
+- 只有同意的瀏覽器會送出明細。正式網站使用獨立隨機 UUID，D1 只存其 SHA-256 摘要。瀏覽次數按頁面事件 UUID 去重，時間採 Worker 首次收到該事件的時間。相同事件重送僅取較大的前景秒數與最大捲動百分比。
+- 公開的 `POST /collect` 僅接收正式來源的 text/plain JSON，拒絕 DNT、GPC、未同意及不合法的欄位。來源標頭與客戶端資料可能被偽造。暫時以日期和來源 IP 的雜湊限流，絕不將 IP 寫入 D1。不可用作人員身分或真實人數的證明。
+- 裝置和疑似 Bot 由 User-Agent 推估，不保存原字串。國家、區域與城市來自 [Cloudflare request.cf](https://developers.cloudflare.com/workers/runtime-apis/request/)，可能缺漏或受代理影響。報表 API `GET /api/visitors` 需既有金鑰，不允許跨來源讀取。
+- 每天 04:00 排程清除 90 個台灣日以外的明細，查詢也限制相同期間。不要長期備份這張表。舊版升級時，將範本的 `VIEW_LIMIT` 限流綁定同步至正式設定，再依序執行 `npm run db:production` 和 `npm run deploy`，最後發布網站。
 
 ## 本機
 
@@ -52,13 +61,13 @@ npm run backfill -- --config wrangler.production.jsonc \
 
 只補上尚未歸檔的日期，已有日期匯出既有快照；每成功一天就保存，失敗可重跑續接。補存範圍不含今天，且限制在最近 179 天以避開上游滾動保留邊界。歷史 JSON 備份含站務資料，請私密保存，不提交到公開 GitHub。
 
-Dashboard 可以匯出所選期間的每日 CSV 與單日完整 JSON。定期另行匯出 **整個 D1**，保存在儲存庫外的加密備份位置：
+Dashboard 可以匯出所選期間的每日 CSV 與單日完整 JSON。定期另行匯出 **每日摘要與來源設定**，保存在儲存庫外的加密備份位置：
 
 ```sh
-npx wrangler d1 export ANALYTICS_DB --remote --config wrangler.production.jsonc --output /private/path/archive-backup.sql
+npx wrangler d1 export ANALYTICS_DB --remote --config wrangler.production.jsonc --table archive_source --table daily_stats --table sync_state --output /private/path/archive-backup.sql
 ```
 
-D1 備份不包含 Worker secrets，兩個 token 須另行保管。還原時匯入新的資料庫，驗證日期、資料來源與合計後才切換 binding，不覆蓋正在使用的資料庫。D1 的短期還原功能不能取代長期備份。
+D1 備份不包含 Worker secrets，兩個 token 須另行保管。還原時匯入新的資料庫，補套用資料表遷移，驗證日期、資料來源與合計後才切換 binding，不覆蓋正在使用的資料庫。D1 的短期還原功能不能取代長期備份。
 
 ## 驗證
 

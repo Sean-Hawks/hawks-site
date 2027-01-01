@@ -80,3 +80,60 @@ test("development and test rendering include no analytics bootstrap", () => {
   assert.equal(render("development"), "");
   assert.equal(render("test"), "");
 });
+
+function visitorBrowser(origin="https://hawks.tw",preferences={}) {
+  const code=ts.transpileModule(fs.readFileSync(new URL("../app/lib/visitor-analytics.ts",import.meta.url),"utf8"),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}
+  }).outputText;
+  const exports={}, store=new Map(), posts=[];
+  const document=Object.assign(new EventTarget(),{
+    hidden:false,referrer:"https://search.example/results?q=private",documentElement:{scrollHeight:2000},
+  });
+  const window=Object.assign(new EventTarget(),{crypto,setInterval:()=>1,clearInterval:()=>{}});
+  const context={exports,window,document,location:{origin},navigator:preferences,URL,Event,crypto,
+    localStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)},
+    scrollY:0,innerHeight:600,performance:{now:()=>context.now},now:0,
+    fetch:async (url,init)=>posts.push({url,init,body:JSON.parse(init.body)}),
+  };
+  vm.runInNewContext(code,context);
+  return {api:exports,posts,context,store};
+}
+
+test("visitor details require opt-in and stop on withdrawal, privacy signals, or preview hosts",()=>{
+  for(const browser of [visitorBrowser("http://localhost:3000"),visitorBrowser(undefined,{doNotTrack:"1"}),
+    visitorBrowser(undefined,{globalPrivacyControl:true})])assert.equal(browser.api.choice(),"disabled");
+  const {api,posts,context,store}=visitorBrowser();
+  assert.equal(api.choice(),"ask");
+  api.saveChoice(false);
+  assert.equal(api.choice(),"off");
+  assert.equal(posts.length,0);
+  api.saveChoice(true);
+  const id=api.choice();
+  const stop=api.observeView(id,"/blog/",false);
+  assert.equal(posts.length,1);
+  assert.equal(posts[0].body.source,"search.example");
+  assert.equal(posts[0].init.referrerPolicy,"no-referrer");
+  assert.equal(posts[0].init.credentials,"omit");
+  context.now=5000;
+  api.saveChoice(false);
+  stop();
+  assert.equal(posts.length,1);
+  assert.ok(![...store.values()].join().includes(id));
+});
+test("reading progress pauses when hidden and keeps one event per path",()=>{
+  const {api,posts,context}=visitorBrowser();
+  api.saveChoice(true);
+  const id=api.choice();
+  const stop=api.observeView(id,"/",false);
+  context.now=2000;context.scrollY=1000;context.window.dispatchEvent(new Event("scroll"));
+  context.document.hidden=true;context.document.dispatchEvent(new Event("visibilitychange"));
+  context.now=12000;context.document.hidden=false;context.document.dispatchEvent(new Event("visibilitychange"));
+  context.now=15000;stop();
+  assert.deepEqual(posts.map(p=>p.body.seconds),[0,2,5]);
+  assert.equal(posts.at(-1).body.depth,80);
+  assert.equal(new Set(posts.map(p=>p.body.event)).size,1);
+  api.observeView(api.choice(),"/talk/",true)();
+  assert.notEqual(posts.at(-1).body.event,posts[0].body.event);
+  assert.equal(posts.at(-1).body.id,id);
+  assert.equal(posts.at(-1).body.source,"hawks.tw");
+});

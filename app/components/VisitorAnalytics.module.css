@@ -1,0 +1,14 @@
+.settings { color:inherit; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.notice {
+  position:fixed; z-index:120; bottom:max(16px,env(safe-area-inset-bottom)); left:16px;
+  width:min(384px,calc(100vw - 32px)); max-height:80dvh; overflow:auto; padding:18px 20px;
+  background:#fffef9; color:#202521; border:1px solid #c8cec4; border-radius:10px;
+  box-shadow:0 4px 24px #121c2826; font:13px/1.65 system-ui,sans-serif; letter-spacing:normal;
+}
+.notice strong { font-size:15px; }
+.notice p { margin:6px 0; color:#48554f; }
+.notice div { display:flex; gap:10px; margin-top:12px; }
+.notice button { flex:1; cursor:pointer; min-height:40px; border:1px solid #65746d; border-radius:5px; padding:4px; }
+.notice button:hover,.notice button:focus-visible { background:#e4ebe6; }
+.notice .close { position:absolute; right:6px; top:4px; font-size:20px; width:40px; border:none; }
+@media print { .notice,.settings { display:none; } }

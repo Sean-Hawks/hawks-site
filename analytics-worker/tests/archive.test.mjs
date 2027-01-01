@@ -11,18 +11,20 @@ const DAY = '2026-09-18';
 const SECRET = 'test-dashboard-only-'.repeat(3);
 const base = { CF_ACCOUNT_ID: 'a'.repeat(32), CF_SITE_TAG: 'b'.repeat(32), SITE_HOST: 'hawks.tw', TIME_ZONE: 'Asia/Taipei', ARCHIVE_START_DATE: '2026-09-14', CF_ANALYTICS_TOKEN: 'test-analytics-only' };
 const runtime = new Miniflare(convertV4MiniflareOptions({
-  modules: ['index.js','archive.js'].map(name => ({ type:'ESModule', path:fileURLToPath(new URL('../src/'+name,import.meta.url)) })),
+  modules: ['index.js','archive.js','visitors.js'].map(name => ({ type:'ESModule', path:fileURLToPath(new URL('../src/'+name,import.meta.url)) })),
   modulesRoot: fileURLToPath(new URL('../src',import.meta.url)), compatibilityDate: '2026-09-18',
   d1Databases: { ANALYTICS_DB: 'test-analytics' }, bindings: { ...base, DASHBOARD_TOKEN: SECRET },
-  ratelimits: { REPORT_LIMIT: { namespace_id:'47103', simple:{limit:60,period:60} } },
+  ratelimits: { VIEW_LIMIT: { namespace_id:'47104', simple:{limit:120,period:60} }, REPORT_LIMIT: { namespace_id:'47103', simple:{limit:60,period:60} } },
 }));
 let db;
 before(async () => {
   db=await runtime.getD1Database('ANALYTICS_DB');
-  const sql=await readFile(new URL('../migrations/0001_archive.sql',import.meta.url),'utf8');
-  await db.exec(sql.replace(/\s+/g,' '));
+  for (const name of ['0001_archive','0002_visitor_views']) {
+    const sql=await readFile(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8');
+    await db.exec(sql.replace(/\s+/g,' '));
+  }
 });
-beforeEach(async()=>{await db.batch(['daily_stats','archive_source','sync_state'].map(table=>db.prepare(`DELETE FROM ${table}`)));});
+beforeEach(async()=>{await db.batch(['daily_stats','archive_source','sync_state','visitor_views'].map(table=>db.prepare(`DELETE FROM ${table}`)));});
 after(async()=>{await runtime.dispose();});
 const env = () => ({...base,ANALYTICS_DB:db,DASHBOARD_TOKEN:SECRET,REPORT_LIMIT:{limit:async()=>({success:true})}});
 function result(rows, errors=null) { return Response.json({data:{viewer:{accounts:[{rows}]}},errors}); }
@@ -106,7 +108,7 @@ test('cron failure is visible and does not claim success',async()=>{
   const state=await db.prepare('SELECT * FROM sync_state').first();assert.equal(state.last_success,null);assert.equal(state.last_error,'analytics_query_error');
 });
 test('private report, details and unknown API routes require the dashboard credential',async()=>{
-  for(const path of ['/api/report','/api/day?date='+DAY,'/api/unknown']) {
+  for(const path of ['/api/report','/api/day?date='+DAY,'/api/unknown','/api/visitors']) {
     assert.equal((await call(path,{},{})).status,401);
     assert.equal((await call(path,{}, {Authorization:`Bearer ${base.CF_ANALYTICS_TOKEN}`})).status,401);
   }
@@ -173,4 +175,55 @@ test('popular page limit retains the full denominator and reports omitted paths'
   await storeDay(db,env(),{...sample,pages:Array.from({length:502},(_,i)=>({key:'/page-'+i,pageviews:1}))});
   const response=await call();const {popularPages}=await response.json();
   assert.equal(popularPages.rows.length,500);assert.equal(popularPages.count,502);assert.equal(popularPages.total,502);
+});
+
+const view = {consent:true,id:crypto.randomUUID(),event:crypto.randomUUID(),source:'google.com',path:'/blog/hello/',seconds:0,depth:15};
+function payload(changes={},headers={}) {
+  const body=JSON.stringify({...view,...changes});
+  return {method:'POST',body, headers:{Origin:'https://hawks.tw','Content-Length':String(Buffer.byteLength(body)),
+    'Content-Type':'text/plain;charset=UTF-8','User-Agent':'Windows Chrome/115.0','CF-Connecting-IP':'192.0.2.1',...headers}};
+}
+function collect(changes={},time=NOW,headers={},success=true) {
+  const request=new Request('https://analytics.example/collect',payload(changes,headers));
+  request.cf={country:'TW',region:'New Taipei City',city:'Yingge',latitude:'25.00'};
+  return createHandler({now:()=>time}).fetch(request,{...env(),VIEW_LIMIT:{limit:async()=>({success})}});
+}
+test('visitor writes require the exact origin, valid fields, consent and rate budget',async()=>{
+  assert.equal((await call('/collect')).status,405);
+  for(const headers of [{Origin:'https://hawks.tw.example'},{Origin:''},{DNT:'1'},{'Sec-GPC':'1'}])
+    assert.equal((await collect({},NOW,headers)).status,403);
+  for(const changes of [{consent:false},{id:[]},{path:'/blog/?email=me'},{path:'/blog/../secret'},{path:'//example.org'},{depth:101},{seconds:-1},{source:'google.com/path'}])
+    assert.equal((await collect(changes)).status,400);
+  assert.equal((await collect({},NOW,{},false)).status,429);
+  assert.equal((await collect({extra:'x'.repeat(2050)})).status,413);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM visitor_views').first()).n,0);
+});
+test('visitor counts use Taipei days, deduplicate late updates and expose only coarse details',async()=>{
+  const start=Date.parse('2026-09-18T15:59:50Z');
+  for(const [offset,change] of [[0,{}],[15000,{seconds:15,depth:88}],[16000,{}],[20000,{event:crypto.randomUUID(),path:'/'}]])
+    assert.equal((await collect(change,start+offset)).status,204);
+  await collect({id:crypto.randomUUID(),event:crypto.randomUUID()},NOW,{'User-Agent':'Googlebot Mobile Android'});
+  const report=await (await call('/api/visitors')).json();
+  assert.equal(report.total,2);assert.equal(report.views,3);
+  const row=report.rows[0];
+  assert.deepEqual([row.views,row.days,row.first_seen,row.last_seen,row.city,row.device,row.browser,row.os,row.duration],
+    [2,2,start,start+20000,'Yingge','電腦','Chrome','Windows',15]);
+  const details=await (await call('/api/visitors?visitor='+row.visitor)).json();
+  assert.deepEqual(details.rows.map(r=>[r.path,r.depth,r.seconds]),[['/blog/hello/',88,15],['/',15,0]]);
+  const stored=JSON.stringify(await db.prepare('SELECT * FROM visitor_views').all());
+  for(const secret of ['192.0.2.1',view.id,'25.00','Chrome/115.0'])assert.ok(!stored.includes(secret));
+  for(const filter of ['bots','returning','mobile','people'])assert.equal((await (await call('/api/visitors?filter='+filter)).json()).total,1);
+  assert.equal((await (await call('/api/visitors?from=2026-09-19')).json()).views,2);
+  for(const query of ['sort=__proto__','offset=-1','from=2025-01-01','visitor=x'])assert.equal((await call('/api/visitors?'+query)).status,400);
+  const {pruneViews}=await import('../src/visitors.js');
+  await pruneViews(db,NOW+89*86400000);
+  assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM visitor_views').first()).n,2);
+});
+test('Worker accepts a browser POST and keeps visitor reports private',async()=>{
+  const response=await runtime.dispatchFetch('https://analytics.example/collect',payload());
+  assert.equal(response.status,204);
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),'https://hawks.tw');
+  const report=await runtime.dispatchFetch('https://analytics.example/api/visitors',{headers:{Authorization:'Bearer '+SECRET}});
+  assert.equal(report.headers.get('Access-Control-Allow-Origin'),null);
+  assert.equal((await report.json()).views,1);
 });
