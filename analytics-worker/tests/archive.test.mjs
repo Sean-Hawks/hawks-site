@@ -227,3 +227,96 @@ test('Worker accepts a browser POST and keeps visitor reports private',async()=>
   assert.equal(report.headers.get('Access-Control-Allow-Origin'),null);
   assert.equal((await report.json()).views,1);
 });
+
+test('historical totals use a whole unsampled partition, retaining the original payload',async()=>{
+  const sample=await collectDay(env(),DAY,options());
+  const metrics=(pageviews,visits,sampleInterval)=>({pageviews,visits,sampleInterval});
+  const original={...sample,totals:metrics(1000,1000,1000),
+    pages:[{key:'/a',...metrics(100,100,100)}],
+    sources:[{key:'hawks.tw',...metrics(38,0,1)},{key:'',...metrics(39,39,1)}]};
+  await storeDay(db,env(),original);
+  const report=await (await call()).json();
+  assert.deepEqual(report.total,{pageviews:77,visits:39});
+  assert.equal(report.sampledDays,0);
+  assert.equal(report.days[0].basis,'sources');
+  assert.equal(report.days[0].raw_pageviews,1000);
+  const detail=await (await call('/api/day?date='+DAY)).json();
+  assert.deepEqual(detail.totals,metrics(77,39,1));
+  assert.deepEqual(detail.rawTotals,original.totals);
+  const saved=await db.prepare('SELECT pageviews,payload FROM daily_stats').first();
+  assert.equal(saved.pageviews,1000);
+  assert.deepEqual(JSON.parse(saved.payload),original);
+  await archiveDay(env(),DAY,options({now:NOW+1000,fetcher:fakeFetch({empty:true})}));
+  assert.equal((await (await call()).json()).total.pageviews,77);
+});
+
+test('partial samples and conflicting complete breakdowns never silently replace the total',async()=>{
+  const sample=await collectDay(env(),DAY,options());
+  for (const [i,mixed] of [true,false].entries()) {
+    const pages=[{...sample.pages[0],sampleInterval:mixed?10:1}];
+    const sources=[...sample.sources,{key:'',pageviews:13,visits:2,sampleInterval:mixed?100:1}];
+    await storeDay(db,env(),{...sample,totals:{pageviews:200,visits:100,sampleInterval:100},pages,sources,capturedAt:new Date(NOW+i).toISOString()});
+    const report=await (await call()).json();
+    const detail=await (await call('/api/day?date='+DAY)).json();
+    assert.equal(detail.totals.pageviews,200);
+    assert.equal(report.total.pageviews,200);
+    assert.equal(Boolean(report.days[0].conflict),!mixed);
+    assert.equal(Boolean(detail.conflict),!mixed);
+  }
+});
+
+test('four disjoint Taipei windows recover the same totals and merge path and source aliases once',async()=>{
+  const windows=[];
+  const fetcher=async(_url,init)=>{
+    const {query,variables:{filter}}=JSON.parse(init.body);
+    if (query.includes('dimensions { requestPath refererHost }')) {
+      windows.push([filter.datetime_geq,filter.datetime_lt]);
+      return result([{...row(3,undefined,'',1),dimensions:{requestPath:'/article/',refererHost:''}}]);
+    }
+    if (query.includes('dimensions { requestPath }')) return result([{...row(12,'requestPath','/article/',4),avg:{sampleInterval:3}}]);
+    if (query.includes('dimensions { refererHost }')) return result([]);
+    return result([{...row(100),avg:{sampleInterval:100}}]);
+  };
+  const s=await archiveDay(env(),DAY,options({fetcher}));
+  assert.equal(s.basis,'windows');
+  assert.equal(s.totals.pageviews,12);
+  assert.equal(s.totals.visits,4);
+  assert.equal(s.rawTotals.pageviews,100);
+  assert.equal(s.pages.length,1);
+  assert.equal(s.sources[0].pageviews,12);
+  assert.equal(windows.length,4);
+  assert.equal(windows[0][0],dayWindow(DAY).datetime_geq);
+  assert.equal(windows[3][1],dayWindow(DAY).datetime_lt);
+  for(let i=1;i<4;i++) assert.equal(windows[i-1][1],windows[i][0]);
+  assert.equal((await (await call()).json()).days[0].basis,'windows');
+});
+
+test('lower sampling wins over a coarser total when both breakdowns agree and a split fails',async()=>{
+  const fetcher=async(_url,init)=>{
+    const {query}=JSON.parse(init.body);
+    if (query.includes('dimensions { requestPath refererHost }')) return result([], [{message:'partial'}]);
+    const dimension=/dimensions \{ (\w+) \}/.exec(query)?.[1];
+    return result([dimension?{...row(135,dimension,'/',81),avg:{sampleInterval:1.06}}:{...row(190,undefined,'',100),avg:{sampleInterval:10}}]);
+  };
+  const s=await archiveDay(env(),DAY,options({fetcher}));
+  assert.equal(s.basis,'matched');
+  assert.equal(s.totals.pageviews,135);
+  assert.equal(s.totals.sampleInterval,1.06);
+  assert.equal((await (await call()).json()).sampledDays,1);
+  await storeDay(db,env(),{...s,totals:s.rawTotals,capturedAt:new Date(NOW+1).toISOString()});
+  assert.equal((await (await call()).json()).total.pageviews,135);
+});
+
+test('failed window verification cannot create a false zero or block later days',async()=>{
+  const fetcher=async(url,init)=>{
+    const {query,variables:{filter}}=JSON.parse(init.body);
+    if (filter.datetime_geq===dayWindow(DAY).datetime_geq) {
+      if (query.includes('dimensions { requestPath refererHost }')) return result([], [{message:'partial'}]);
+      return result([]);
+    }
+    return fakeFetch()(url,init);
+  };
+  await assert.rejects(()=>runScheduled(env(),options({fetcher})),/analytics_query_error/);
+  assert.equal((await call('/api/day?date='+DAY)).status,404);
+  assert.equal((await call('/api/day?date=2026-09-17')).status,200);
+});

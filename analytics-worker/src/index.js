@@ -1,4 +1,4 @@
-import { DAY, validDay, shiftDay, today, sourceIdentity, runScheduled } from './archive.js';
+import { DAY, validDay, shiftDay, today, sourceIdentity, runScheduled, resolveSnapshot, resolveTotals } from './archive.js';
 
 import { collectView, visitorReport, pruneViews } from './visitors.js';
 
@@ -18,6 +18,30 @@ async function authenticated(request, secret) {
   let difference = 0;
   for (let index = 0; index < a.length; index++) difference |= a[index] ^ b[index];
   return difference === 0;
+}
+
+// Read only the two small sums for sampled historical days. Keep the original
+// daily payload untouched and use the same selection rule as the detail API.
+const verifiedSum = key => `CASE WHEN sample_interval>1 THEN (
+  SELECT json_array(SUM(json_extract(j.value,'$.pageviews')),SUM(json_extract(j.value,'$.visits')))
+  FROM json_each(daily_stats.payload,'$.${key}') j
+  HAVING COUNT(*)>0 AND COUNT(*)=SUM(CASE WHEN json_extract(j.value,'$.sampleInterval')=1 THEN 1 ELSE 0 END)
+) END`;
+function reportDay(row) {
+  const {page_sum,source_sum,...day} = row;
+  const result = resolveTotals({pageviews:day.pageviews,visits:day.visits,sampleInterval:day.sample_interval},
+    JSON.parse(page_sum || 'null'), JSON.parse(source_sum || 'null'));
+  if (result.conflict) day.conflict = true;
+  if (result.basis) {
+    day.raw_pageviews = day.pageviews;
+    day.raw_visits = day.visits;
+    day.raw_interval = day.sample_interval;
+    day.basis = result.basis;
+    day.pageviews = result.totals.pageviews;
+    day.visits = result.totals.visits;
+    day.sample_interval = result.totals.sampleInterval;
+  }
+  return day;
 }
 
 export function createHandler({ now = () => Date.now() } = {}) {
@@ -51,15 +75,21 @@ export function createHandler({ now = () => Date.now() } = {}) {
           const day = url.searchParams.get('date');
           if (!validDay(day)) return json({ error: 'invalid_date' }, 400);
           const row = await env.ANALYTICS_DB.prepare('SELECT payload FROM daily_stats WHERE day=?').bind(day).first();
-          return row ? json(JSON.parse(row.payload)) : json({ error: 'day_not_archived' }, 404);
+          return row ? json(resolveSnapshot(JSON.parse(row.payload))) : json({ error: 'day_not_archived' }, 404);
         }
         const from = url.searchParams.get('from') || env.ARCHIVE_START_DATE;
         const to = url.searchParams.get('to') || shiftDay(today(now()), -1);
         if (!validDay(from) || !validDay(to) || from > to || (Date.parse(to) - Date.parse(from)) / DAY > 36600) {
           return json({ error: 'invalid_range' }, 400);
         }
-        const [{ results: days }, status, { results: pages }] = await Promise.all([
-          env.ANALYTICS_DB.prepare('SELECT day,pageviews,visits,sample_interval,captured_at FROM daily_stats WHERE day >= ? AND day <= ? ORDER BY day').bind(from, to).all(),
+        const [{ results: storedDays }, status, { results: pages }] = await Promise.all([
+          env.ANALYTICS_DB.prepare(`SELECT day,pageviews,visits,sample_interval,captured_at,
+            json_extract(payload,'$.basis') AS basis,
+            json_extract(payload,'$.rawTotals.pageviews') AS raw_pageviews,
+            json_extract(payload,'$.rawTotals.visits') AS raw_visits,
+            json_extract(payload,'$.rawTotals.sampleInterval') AS raw_interval,
+            ${verifiedSum('pages')} AS page_sum, ${verifiedSum('sources')} AS source_sum
+            FROM daily_stats WHERE day >= ? AND day <= ? ORDER BY day`).bind(from, to).all(),
           env.ANALYTICS_DB.prepare('SELECT last_attempt,last_success,last_error FROM sync_state WHERE id=1').first(),
           // Sum all saved daily page estimates before limiting results. Preserve case and
           // merge trailing-slash aliases; do not multiply already estimated counts.
@@ -73,6 +103,7 @@ export function createHandler({ now = () => Date.now() } = {}) {
           ) SELECT key,pageviews,COUNT(*) OVER() AS page_count,SUM(pageviews) OVER() AS page_total
             FROM grouped ORDER BY pageviews DESC,key ASC LIMIT 500`).bind(from,to).all(),
         ]);
+        const days = storedDays.map(reportDay);
         const end = to < today(now()) ? to : shiftDay(today(now()), -1);
         const start = from > env.ARCHIVE_START_DATE ? from : env.ARCHIVE_START_DATE;
         const expectedDays = end >= start ? Math.floor((Date.parse(end) - Date.parse(start)) / DAY) + 1 : 0;

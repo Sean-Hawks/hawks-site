@@ -57,12 +57,13 @@ async function boundedJson(response) {
 export async function queryGroups(env, filter, dimension, fetcher = fetch) {
   sourceIdentity(env);
   if (!env.CF_ANALYTICS_TOKEN) throw new Error('analytics_token_missing');
-  if (dimension && !['requestPath', 'refererHost'].includes(dimension)) throw new Error('invalid_dimension');
+  if (dimension && !['requestPath', 'refererHost', 'pair'].includes(dimension)) throw new Error('invalid_dimension');
+  const fields = dimension === 'pair' ? ['requestPath','refererHost'] : dimension ? [dimension] : [];
   const query = `query ArchiveDay($account: string!, $filter: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!) {
     viewer { accounts(filter: {accountTag: $account}) {
       rows: rumPageloadEventsAdaptiveGroups(limit: ${dimension ? PAGE_SIZE : 1}, filter: $filter
-        ${dimension ? `, orderBy: [${dimension}_ASC]` : ''}) {
-        count sum { visits } avg { sampleInterval } ${dimension ? `dimensions { ${dimension} }` : ''}
+        ${dimension ? `, orderBy: [${fields.map(field => field + '_ASC').join(', ')}]` : ''}) {
+        count sum { visits } avg { sampleInterval } ${dimension ? `dimensions { ${fields.join(' ')} }` : ''}
       }
     } }
   }`;
@@ -88,11 +89,12 @@ export async function queryGroups(env, filter, dimension, fetcher = fetch) {
     const pageviews = row.count, visits = row.sum?.visits, sampleInterval = row.avg?.sampleInterval;
     if (![pageviews, visits].every(n => Number.isSafeInteger(n) && n >= 0) ||
         !Number.isFinite(sampleInterval) || sampleInterval < 1) throw new Error('invalid_upstream_metrics');
-    const key = dimension ? row.dimensions?.[dimension] : undefined;
-    if (dimension && (typeof key !== 'string' || key.length > 2048 || /[\u0000-\u001f]/.test(key))) {
+    const keys = fields.map(field => row.dimensions?.[field]);
+    if (keys.some(key => typeof key !== 'string' || key.length > 2048 || /[\u0000-\u001f]/.test(key))) {
       throw new Error('invalid_upstream_dimension');
     }
-    return { ...(dimension ? { key } : {}), pageviews, visits, sampleInterval };
+    if (dimension === 'pair') return { path: keys[0], host: keys[1], pageviews, visits, sampleInterval };
+    return { ...(dimension ? { key: keys[0] } : {}), pageviews, visits, sampleInterval };
   });
 }
 
@@ -112,6 +114,59 @@ async function breakdown(env, filter, dimension, fetcher) {
   throw new Error('daily_dimension_limit_exceeded');
 }
 
+// A complete breakdown partitions the same page loads by exactly one field.
+// Never add page and referrer counts together, or extrapolate a mixed sample.
+function countsOf(rows) {
+  return rows.reduce((sum,r) => [sum[0]+r.pageviews, sum[1]+r.visits], [0,0]);
+}
+function unsampled(rows) {
+  if (!rows.length || rows.some(r => r.sampleInterval !== 1)) return null;
+  return countsOf(rows);
+}
+function same(a,b) { return a[0] === b[0] && a[1] === b[1]; }
+
+export function resolveTotals(totals, pages, sources) {
+  if (totals.sampleInterval === 1) return {totals};
+  if (pages && sources && !same(pages,sources)) return {totals, conflict:true};
+  const counts = pages || sources;
+  if (!counts || !counts[0] || !counts.every(Number.isSafeInteger)) return {totals};
+  return {totals:{pageviews:counts[0], visits:counts[1], sampleInterval:1},
+    basis:pages && sources ? 'both' : pages ? 'pages' : 'sources', rawTotals:totals};
+}
+
+export function resolveSnapshot(snapshot) {
+  return {...snapshot, ...resolveTotals(snapshot.totals, unsampled(snapshot.pages), unsampled(snapshot.sources))};
+}
+
+// Retry a low-confidence day in four smaller, disjoint windows. One joint
+// grouping per window keeps both breakdowns and the resulting totals aligned.
+async function splitDay(env, filter, fetcher) {
+  const start = Date.parse(filter.datetime_geq);
+  const boundary = i => new Date(start + i * DAY / 4).toISOString();
+  const chunks = await Promise.all([0,1,2,3].map(i => queryGroups(env, {
+    ...filter, datetime_geq:boundary(i), datetime_lt:boundary(i+1),
+  }, 'pair', fetcher)));
+  const pages = new Map(), sources = new Map();
+  function add(map, key, row) {
+    const target = map.get(key) || {key,pageviews:0,visits:0,sampleInterval:1};
+    target.pageviews += row.pageviews;
+    target.visits += row.visits;
+    map.set(key,target);
+  }
+  for (const chunk of chunks) {
+    if (chunk.length >= PAGE_SIZE) return null;
+    const seen = new Set();
+    for (const row of chunk) {
+      const key = JSON.stringify([row.path,row.host]);
+      if (row.sampleInterval !== 1 || seen.has(key)) return null;
+      seen.add(key);
+      add(pages,row.path,row);
+      add(sources,row.host,row);
+    }
+  }
+  return { pages:[...pages.values()], sources:[...sources.values()] };
+}
+
 export async function collectDay(env, day, { fetcher = fetch, now = Date.now() } = {}) {
   sourceIdentity(env);
   if (!validDay(day) || day < env.ARCHIVE_START_DATE || day >= today(now) || day < shiftDay(today(now), -179)) {
@@ -122,11 +177,43 @@ export async function collectDay(env, day, { fetcher = fetch, now = Date.now() }
   // Retrieve all dimensions before writing anything to D1.
   const pages = await breakdown(env, filter, 'requestPath', fetcher);
   const sources = await breakdown(env, filter, 'refererHost', fetcher);
-  if (!totals.length && (pages.length || sources.length)) throw new Error('inconsistent_upstream_response');
-  return {
-    version: 1, day, capturedAt: new Date(now).toISOString(), source: sourceIdentity(env),
-    totals: totals[0] || { pageviews: 0, visits: 0, sampleInterval: null }, pages, sources,
-  };
+  const raw = {version:1, day, capturedAt:new Date(now).toISOString(), source:sourceIdentity(env),
+    totals:totals[0] || {pageviews:0,visits:0,sampleInterval:null}, pages,sources};
+  const best = resolveSnapshot(raw);
+  // Two partitions can agree at a finer sampling level than the direct total.
+  // Record a conservative upper bound, never mark this result as unsampled.
+  if (best.totals.sampleInterval > 1 && pages.length && sources.length) {
+    const pageCounts = countsOf(pages);
+    const interval = Math.max(...pages.map(r=>r.sampleInterval),...sources.map(r=>r.sampleInterval));
+    if (interval < best.totals.sampleInterval && same(pageCounts,countsOf(sources))) {
+      best.rawTotals = raw.totals;
+      best.basis = 'matched';
+      best.totals = {pageviews:pageCounts[0],visits:pageCounts[1],sampleInterval:interval};
+    }
+  }
+  const counts = [best.totals.pageviews,best.totals.visits];
+  if (best.totals.sampleInterval === 1 && [pages,sources].every(rows => {
+    const pair = unsampled(rows);
+    return pair && same(pair,counts);
+  })) return best;
+  // A failed optional retry cannot erase a valid daily result. In particular
+  // a timeout must never turn an inconclusive empty response into a zero.
+  let refined;
+  try { refined = await splitDay(env,filter,fetcher); }
+  catch (error) {
+    if (!best.totals.pageviews) throw error;
+    return best;
+  }
+  if (refined?.pages.length) {
+    const pair = unsampled(refined.pages);
+    if (same(pair,counts) || (best.totals.sampleInterval !== 1 &&
+        (same(pair,countsOf(pages)) || same(pair,countsOf(sources)) || (!pages.length && !sources.length && !totals.length)))) {
+      return {...raw,...refined, basis:'windows',rawTotals:raw.totals,
+        totals:{pageviews:pair[0],visits:pair[1],sampleInterval:1}};
+    }
+  }
+  if (!best.totals.pageviews && (pages.length || sources.length || !refined)) throw new Error('inconsistent_upstream_response');
+  return best;
 }
 
 export async function storeDay(db, env, snapshot) {
@@ -141,7 +228,9 @@ export async function storeDay(db, env, snapshot) {
     VALUES (?,?,?,?,?,?) ON CONFLICT(day) DO UPDATE SET
     pageviews=excluded.pageviews,visits=excluded.visits,sample_interval=excluded.sample_interval,
     captured_at=excluded.captured_at,payload=excluded.payload
-    WHERE excluded.captured_at > daily_stats.captured_at`).bind(
+    WHERE excluded.captured_at > daily_stats.captured_at
+      AND (daily_stats.pageviews=0 OR (excluded.pageviews>0 AND
+        excluded.sample_interval <= daily_stats.sample_interval))`).bind(
     snapshot.day, pageviews, visits, sampleInterval, snapshot.capturedAt, payload,
   ).run();
 }
@@ -150,7 +239,20 @@ export async function archiveDay(env, day, options) {
   // Detect accidental source changes before spending API queries.
   await ensureSource(env.ANALYTICS_DB, env);
   const snapshot = await collectDay(env, day, options);
-  await storeDay(env.ANALYTICS_DB, env, snapshot);
+  const db = env.ANALYTICS_DB;
+  const row = await db.prepare('SELECT payload FROM daily_stats WHERE day=?').bind(day).first();
+  if (row) {
+    const old = resolveSnapshot(JSON.parse(row.payload));
+    // A later re-query can be coarser than an earlier one, especially on old dates.
+    if (old.totals.pageviews && (!snapshot.totals.pageviews ||
+        old.totals.sampleInterval < snapshot.totals.sampleInterval)) return old;
+    for (const key of ['pages','sources']) {
+      const previous = unsampled(old[key]);
+      if (previous && !unsampled(snapshot[key]) &&
+          same(previous,[snapshot.totals.pageviews,snapshot.totals.visits])) snapshot[key] = old[key];
+    }
+  }
+  await storeDay(db, env, snapshot);
   return snapshot;
 }
 
@@ -169,7 +271,12 @@ export async function runScheduled(env, { now = Date.now(), fetcher = fetch } = 
     for (let day = floor; day < current; day = shiftDay(day, 1)) {
       if (!saved.has(day) && !recent.includes(day)) { recent.push(day); break; }
     }
-    for (const day of recent) await archiveDay(env, day, { now, fetcher });
+    let failure;
+    for (const day of recent) {
+      try { await archiveDay(env, day, { now, fetcher }); }
+      catch (error) { failure ||= error; }
+    }
+    if (failure) throw failure;
     await env.ANALYTICS_DB.prepare('UPDATE sync_state SET last_success=?,last_error=NULL WHERE id=1').bind(stamp).run();
     return { archived: recent };
   } catch (error) {

@@ -4,7 +4,7 @@
 
 ## 資料與範圍
 
-- 每天台灣時間 04:00（UTC 20:00）歸檔已結束的日子，重查最近三天以吸收延遲資料；每次另補一個歷史缺日。
+- 每天台灣時間 04:00、12:00、20:00 歸檔已結束的日子，重查最近三天以吸收延遲資料；每次另補一個歷史缺日。
 - 依 `Asia/Taipei` 的午夜邊界，查詢 `[起日 00:00, 次日 00:00)`。只收指定 account、siteTag、`hawks.tw` hostname、`bot=0`。
 - 保存每日 page views、visits、抽樣倍率、抓取時間、完整頁面路徑與來源主機分組。**Visits 不是不重複訪客**。每日摘要不收 IP、cookie、訪客 ID、愛心 token 或 referrer 路徑。自願分享的訪客明細另存於獨立資料表。
 - 數字沿用 Cloudflare 回傳的估計，不再次乘上 `sampleInterval`。歷史資料可能已被抽樣；各維度的估計總和不保證等於總計。
@@ -13,6 +13,14 @@
 - 單日以一個 D1 row 原子替換，不累加；較舊的並行抓取不能覆蓋較新的版本。已歸檔的歷史日不自動重查，避免被較低精度的歷史抽樣覆蓋。
 - 缺日、抽樣、尚未設定排程憑證、最近失敗或超過 48 小時未同步，都在私人報表顯示。
 
+## 每日總計的選用方式
+
+- 總覽、趨勢、每日明細與匯出使用相同規則。原始總計有抽樣時，優先選用整組每一列抽樣倍率都為 1 的頁面或來源明細，兩組都完整時需一致。兩者不相加。舊紀錄在讀取時校正，保留資料庫內原始日報。單日 JSON 的 `rawTotals` 和 CSV 的 `raw_*` 可對照原值。
+- 新歸檔若兩組明細合計一致，且各列的平均抽樣倍率都比原始總計低，採用該合計並標示仍有抽樣。`matched` 的倍率採兩組中最高的列平均，不能用來換算實際瀏覽數。
+- 只要總計、頁面、來源有缺漏、抽樣或不一致，額外依台灣時間拆成四個六小時區間，合併每段的頁面與來源交叉分組。若任一段有抽樣、碰到筆數上限、重複分組或查詢錯誤，不採用部分結果。完整分段合計需有其他查詢佐證，或原三項查詢皆空。每個日期通常需 3 至 7 次查詢，另計分頁。
+- 後續排程不得以零或更高的抽樣倍率覆蓋已有的正數。一天失敗會繼續處理其餘日期並顯示失敗狀態。瀏覽器攔截、未送達及上游漏記仍可能發生，未抽樣僅表示 Cloudflare 回傳的倍率為 1。
+- 頁面排行保留頁面維度的估計，不按校正後的總瀏覽數比例重新配分。
+
 ## 訪客明細
 
 登入後選「訪客明細」，預設近 7 天含今天。依瀏覽數、天數、最近造訪或前景時間排序。篩選依區間內最近一筆裝置和瀏覽器判斷，跨日回訪指至少兩個台灣日期有開啟頁面。展開一列查看閱讀順序。每頁列出 50 個瀏覽器，閱讀路徑每次載入 100 筆。
@@ -20,7 +28,7 @@
 - 只有同意的瀏覽器會送出明細。正式網站使用獨立隨機 UUID，D1 只存其 SHA-256 摘要。瀏覽次數按頁面事件 UUID 去重，時間採 Worker 首次收到該事件的時間。相同事件重送僅取較大的前景秒數與最大捲動百分比。
 - 公開的 `POST /collect` 僅接收正式來源的 text/plain JSON，拒絕 DNT、GPC、未同意及不合法的欄位。來源標頭與客戶端資料可能被偽造。暫時以日期和來源 IP 的雜湊限流，絕不將 IP 寫入 D1。不可用作人員身分或真實人數的證明。
 - 裝置和疑似 Bot 由 User-Agent 推估，不保存原字串。國家、區域與城市來自 [Cloudflare request.cf](https://developers.cloudflare.com/workers/runtime-apis/request/)，可能缺漏或受代理影響。報表 API `GET /api/visitors` 需既有金鑰，不允許跨來源讀取。
-- 每天 04:00 排程清除 90 個台灣日以外的明細，查詢也限制相同期間。不要長期備份這張表。舊版升級時，將範本的 `VIEW_LIMIT` 限流綁定同步至正式設定，再依序執行 `npm run db:production` 和 `npm run deploy`，最後發布網站。
+- 每次排程清除 90 個台灣日以外的明細，查詢也限制相同期間。不要長期備份這張表。舊版升級時，將範本的 `VIEW_LIMIT` 限流綁定同步至正式設定，再依序執行 `npm run db:production` 和 `npm run deploy`，最後發布網站。
 
 ## 本機
 
@@ -43,7 +51,7 @@ npm run dev -- --port 8788
 3. 執行 `npm run db:production`。首次寫入會固定資料來源；更換 account、siteTag、hostname、時區或開始日期須另建資料庫／規劃遷移，不可混入舊歸檔。
 4. 產生至少 32 字元隨機 `DASHBOARD_TOKEN`，存進自己的密碼管理器與 Worker secret；它只允許讀取報表，不能管理 Cloudflare。`npx wrangler secret put DASHBOARD_TOKEN --config wrangler.production.jsonc`。
 5. 在 Cloudflare 建立僅具 **Account → Account Analytics → Read**、只限該帳號的 API token。用 `npx wrangler secret put CF_ANALYTICS_TOKEN --config wrangler.production.jsonc` 存入 Worker。**不可把個人的 Wrangler OAuth token 部署到 Worker**，也不要貼入聊天或 Git。
-6. `npm run deploy`。確認 Worker 的 Cron Trigger 為 `0 20 * * *`。若尚無統計 API token，將正式設定的 `triggers.crons` 設為 `[]`，完成 secret 設定後恢復排程再部署；不要宣稱此時已自動歸檔。
+6. `npm run deploy`。確認 Worker 的 Cron Trigger 為 `0 4,12,20 * * *`。若尚無統計 API token，將正式設定的 `triggers.crons` 設為 `[]`，完成 secret 設定後恢復排程再部署；不要宣稱此時已自動歸檔。
 7. 開啟實際的 `workers.dev` 網址，輸入報表金鑰查看。金鑰只存在分頁記憶體，不放 URL、cookie 或 localStorage；關閉／重新整理後需再次輸入。API 不開放跨來源 CORS，使用 `no-store`，所有資料與狀態都需認證。
 
 帳號需要足夠的 Workers/D1 額度；這些步驟不替使用者升級付費方案。報表公開的登入外殼沒有流量資料；報表 API 金鑰與 Cloudflare API token 是不同憑證。

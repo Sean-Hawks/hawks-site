@@ -6,6 +6,13 @@ const byId = id => document.getElementById(id);
 const number = n => new Intl.NumberFormat('zh-TW').format(n);
 let token = '', report = null, detail = null, detailRequest = 0, reportRequest = 0;
 const errors = { unauthorized:'金鑰不正確，請重新輸入。', rate_limited:'請求較頻繁，請稍候一分鐘再試。', archive_unavailable:'目前無法讀取歸檔，請稍後再試。', invalid_range:'請檢查起訖日期。', day_not_archived:'這一天尚未歸檔。', not_configured:'報表尚未完成設定。', archive_source_mismatch:'歸檔來源設定不一致，請先檢查設定。' };
+const basisLabels = {pages:'未抽樣頁面加總', sources:'未抽樣來源加總', both:'兩組未抽樣明細一致', windows:'分段查詢未抽樣',matched:'兩組明細一致，仍有抽樣'};
+function quality(day) {
+  if (day.conflict) return '明細不一致，保留原估計';
+  if (day.basis) return basisLabels[day.basis];
+  if (day.sample_interval > 1) return '抽樣估計';
+  return day.sample_interval === 1 ? '未抽樣' : '未觀測到流量';
+}
 function message(text) { byId('message').textContent = text; }
 async function api(path) {
   const response = await fetch(path, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', credentials: 'omit' });
@@ -62,8 +69,16 @@ function renderTrend() {
   byId('table-caption').textContent = mode === 'day' ? '每日統計' : '每月統計（僅計所選日期範圍）';
   byId('chart-note').textContent = mode === 'day' ? '缺少紀錄的日期以斷線呈現，不視為零瀏覽。完整數值可在下方展開。' : '月份只加總所選日期，不一定是整月；缺日月份以斷線呈現。';
   chart(rows); byId('months').replaceChildren();
+  const days = new Map(report.days.map(day=>[day.day,day]));
   for (const item of [...rows].reverse()) {
-    const row=document.createElement('tr'); cell(row,item.key); cell(row,item.saved?number(item.pageviews):'—'); cell(row,item.saved?number(item.visits):'—'); cell(row,`${item.saved} / ${item.expected}`); byId('months').append(row);
+    const row=document.createElement('tr');
+    cell(row,item.key);
+    cell(row,item.saved?number(item.pageviews):'—');
+    cell(row,item.saved?number(item.visits):'—');
+    cell(row,`${item.saved} / ${item.expected}`);
+    const day=days.get(item.key);
+    cell(row,day ? quality(day) : !item.saved ? '—' : item.sampled ? '含抽樣估計' : '見每日明細');
+    byId('months').append(row);
   }
 }
 function renderEstimate() {
@@ -114,13 +129,13 @@ function render(data) {
   byId('peak-note').textContent = peak ? `${peak.day}${data.missingDays ? ' · 已保存部分' : ''}` : '所選期間尚無紀錄';
   const comparison = weeklyComparison(data);
   byId('comparison').textContent = comparison ? `區間最後 7 天 ${number(comparison.current)} 次瀏覽，前 7 天 ${number(comparison.previous)} 次${comparison.change === null ? '；前期為零，不計算成長率。' : `，${comparison.change >= 0 ? '增加' : '減少'} ${number(Math.abs(Math.round(comparison.change * 10) / 10))}%。`}` : '累積連續 14 天完整紀錄後，可比較區間最後兩週的變化。';
-  byId('coverage').textContent = `${data.from} — ${data.to} · 台灣時間 · ${data.missingDays ? `缺少 ${data.missingDays} 天，總數為已保存部分` : '所選期間已完整歸檔'} · ${data.sampledDays} 天包含抽樣估計。`;
+  byId('coverage').textContent = `${data.from} — ${data.to} · 台灣時間 · ${data.missingDays ? `缺少 ${data.missingDays} 天，總數為已保存部分` : '所選期間已完整歸檔'} · ${data.days.filter(d=>d.basis).length} 天採用明細或分段結果 · ${data.sampledDays} 天總計仍含抽樣。`;
   const warnings = [];
   if (!data.scheduleConfigured) warnings.push('自動歸檔尚未啟用，需要設定 Cloudflare 統計讀取權杖。');
   if (data.status?.last_error) warnings.push('最近一次歸檔失敗，既有資料仍保留。');
   if (data.scheduleConfigured && (!data.status?.last_success || Date.now()-Date.parse(data.status.last_success)>48*3600000)) warnings.push('超過 48 小時未確認歸檔成功，請檢查排程。');
   byId('sync').classList.toggle('warning', warnings.length > 0);
-  byId('sync').textContent = warnings.join(' ') || (data.status?.last_success ? `最近歸檔成功：${new Date(data.status.last_success).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})} · 每天 04:00 更新` : '尚未有成功歸檔紀錄。');
+  byId('sync').textContent = warnings.join(' ') || (data.status?.last_success ? `最近歸檔成功：${new Date(data.status.last_success).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})} · 每天 04:00、12:00、20:00 更新` : '尚未有成功歸檔紀錄。');
   byId('granularity').value = data.expectedDays > 400 ? 'month' : 'day';
   popularLimit=10; renderPopular(); renderTrend(); renderEstimate();
   byId('detail-day').replaceChildren();
@@ -137,7 +152,14 @@ async function loadDetail() {
     const data = await api(`/api/day?date=${encodeURIComponent(day)}`);
     if (sequence !== detailRequest) return;
     detail=data;
-    byId('detail-note').textContent=`${day} · 抓取於 ${new Date(data.capturedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}。數值沿用 Cloudflare 的估計，不再乘上抽樣倍數。`;
+    const basis = quality({...data,sample_interval:data.totals.sampleInterval});
+    const raw = data.rawTotals;
+    const lines = [`${day} · ${number(data.totals.pageviews)} 次瀏覽、${number(data.totals.visits)} 次造訪（${basis}）。`];
+    if (raw) lines.push(raw.sampleInterval ? `原始總計為 ${number(raw.pageviews)} 次瀏覽、${number(raw.visits)} 次造訪，平均抽樣倍率 ${number(raw.sampleInterval)}。` : '原始總計未回傳紀錄。');
+    if (data.pages.some(r=>r.sampleInterval>1)) lines.push('頁面明細含抽樣，可能與總計不同。');
+    if (data.sources.some(r=>r.sampleInterval>1)) lines.push('來源明細含抽樣，可能與總計不同。');
+    lines.push(`抓取於 ${new Date(data.capturedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}。`);
+    byId('detail-note').textContent=lines.join(' ');
     for (const kind of ['pages','sources']) {
       const metric=kind==='pages'?'pageviews':'visits';
       for (const item of [...data[kind]].sort((a,b)=>b[metric]-a[metric])) {
@@ -165,7 +187,7 @@ byId('range').addEventListener('submit',async event=>{event.preventDefault();try
 byId('all').addEventListener('click',async()=>{try{await load();}catch(error){message(error.message);}});
 byId('year').addEventListener('click',async()=>{try{await load(new Date(Date.now()+8*3600000).getUTCFullYear()+'-01-01');}catch(error){message(error.message);}});
 byId('detail-day').addEventListener('change',loadDetail);
-byId('export').addEventListener('click',()=>{if(!report)return; const rows=[['day_taipei','pageviews','visits','sample_interval','captured_at'],...report.days.map(d=>[d.day,d.pageviews,d.visits,d.sample_interval??'',d.captured_at])]; download(`hawks-traffic-${report.from}-${report.to}.csv`,'\ufeff'+rows.map(r=>r.join(',')).join('\r\n'),'text/csv;charset=utf-8');});
+byId('export').addEventListener('click',()=>{if(!report)return; const rows=[['day_taipei','pageviews','visits','sample_interval','captured_at','basis','raw_pageviews','raw_visits','raw_interval'],...report.days.map(d=>[d.day,d.pageviews,d.visits,d.sample_interval??'',d.captured_at,d.basis||'',d.raw_pageviews??'',d.raw_visits??'',d.raw_interval??''])]; download(`hawks-traffic-${report.from}-${report.to}.csv`,'\ufeff'+rows.map(r=>r.join(',')).join('\r\n'),'text/csv;charset=utf-8');});
 byId('export-day').addEventListener('click',()=>{if(detail)download(`hawks-traffic-${detail.day}.json`,JSON.stringify(detail,null,2),'application/json');});
 
 byId('granularity').addEventListener('change',renderTrend);
