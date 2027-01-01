@@ -12,6 +12,6 @@
     "delete": "node --env-file-if-exists=.env src/delete.mjs"
   },
   "dependencies": {
-    "nodemailer": "10.0.15"
+    "nodemailer": "10.6.11"
   }
 }

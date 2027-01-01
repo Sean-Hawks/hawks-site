@@ -155,9 +155,6 @@ canvas[data-print-image] { display: none; }
     border-color: var(--hair);
     border-width: 0 0 1px;
   }
-  .interior .now-desk-feature-essay .now-desk-feature-body {
-    padding-inline: 0;
-  }
   .interior .now-desk-year-heading span:first-child {
     font: 400 3rem/1 var(--serif);
   }
