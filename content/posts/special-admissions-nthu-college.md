@@ -1,6 +1,6 @@
 ---
 title: 清華學院學士班甲組特殊選才心得
-date: "2026-12-10"
+date: "2027-01-01"
 slug: special-admissions-nthu-college
 desc: "116 學年度清華學院甲組特殊選才，整理六道面試問題、個人成績、各組正備取人數和歷年遞補紀錄。"
 banner: /images/Pasted image 20261216170027.png

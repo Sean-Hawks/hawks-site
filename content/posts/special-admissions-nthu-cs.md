@@ -1,6 +1,6 @@
 ---
 title: 清大資工特殊選才心得
-date: "2026-12-10"
+date: "2027-01-01"
 slug: special-admissions-nthu-cs
 desc: "清大資工特選 A、B 兩組都進了面試：書審、面試當天、兩場逐字稿和最後的成績。"
 tags:

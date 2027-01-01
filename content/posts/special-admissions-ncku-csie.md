@@ -1,6 +1,6 @@
 ---
 title: 成大資工特殊選才心得
-date: "2026-12-10"
+date: "2027-01-01"
 slug: special-admissions-ncku-csie
 desc: "成大資工特殊選才上機考紀錄：考試形式、題目內容與配分、怎麼準備，以及最後備取第 6 名的成績。"
 banner: /images/Pasted image 20261214142422.png
