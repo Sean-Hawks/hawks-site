@@ -2312,7 +2312,8 @@ html {
 }
 
 .admission-results .article-table tbody tr:has(mark) {
-  --table-row-background: color-mix(in srgb, rgb(var(--accent)) 8%, rgb(var(--panel)));
+  /* Tailwind uses the first color as the fallback when color-mix is unsupported. */
+  --table-row-background: color-mix(in srgb, rgb(var(--panel)), rgb(var(--accent)) 8%);
   --result-stripe: inset 3px 0 rgb(var(--accent));
 }
 
